@@ -6,6 +6,7 @@ import { initModal } from './ui/modal.js';
 import { toCsv } from './utils.js';
 import { initTabs, initSidebar } from './tabs.js';
 import { initInventory } from './inventory/index.js';
+import { initActivities } from './activities/index.js';
 import { exportMeetingsOds, exportMeetingsPdf } from './export/index.js';
 
 const $ = id => document.getElementById(id);
@@ -82,9 +83,14 @@ async function bootstrap() {
   initModal(handleCreate);
 
   let inventoryReady = false;
+  let activitiesReady = false;
   initTabs(async name => {
-    if (name !== 'inventory' || inventoryReady) return;
-    inventoryReady = await initInventory();
+    if (name === 'inventory' && !inventoryReady) {
+      inventoryReady = await initInventory();
+    }
+    if (name === 'activities' && !activitiesReady) {
+      activitiesReady = await initActivities();
+    }
   });
 
   try {

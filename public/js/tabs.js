@@ -22,6 +22,7 @@ export function initTabs(onChange) {
       for (const other of buttons) other.classList.toggle('active', other === button);
       document.getElementById('tab-meetings').hidden = name !== 'meetings';
       document.getElementById('tab-inventory').hidden = name !== 'inventory';
+      document.getElementById('tab-activities').hidden = name !== 'activities';
       closeSidebar();
       onChange(name);
     });

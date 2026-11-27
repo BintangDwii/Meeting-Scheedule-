@@ -1,5 +1,6 @@
 import { store } from '../store.js';
 import { inventoryStore } from '../inventory/store.js';
+import { activitiesStore } from '../activities/store.js';
 import { dayName } from '../utils.js';
 import { showToast } from '../toast.js';
 import { buildOds, textCell, numberCell } from './ods.js';
@@ -83,5 +84,41 @@ export function exportInventoryPdf() {
     rows: inventoryRows(item).map(row => row.slice(0, 7)),
   }));
   download(buildPdf({ title: 'Stock Dewata Shelter', tables }), 'inventori.pdf');
+  showToast('File PDF berhasil diekspor');
+}
+
+function activityRows(query) {
+  return activitiesStore.visible(query).map(activity => [
+    activity.date, activity.title, activity.description,
+  ]);
+}
+
+export function exportActivitiesCsv(query = '') {
+  const headers = ['Tanggal', 'Kegiatan', 'Keterangan'];
+  const lines = [headers, ...activityRows(query)];
+  const csv = '\uFEFF' + lines
+    .map(row => row.map(value => `"${String(value ?? '').replace(/"/g, '""')}"`).join(','))
+    .join('\r\n');
+  download(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), 'rangkuman-kegiatan.csv');
+  showToast('File CSV berhasil diekspor');
+}
+
+export function exportActivitiesOds(query = '') {
+  const headers = ['Tanggal', 'Kegiatan', 'Keterangan'];
+  const rows = [headers.map(textCell), ...activityRows(query).map(row => row.map(textCell))];
+  download(buildOds([{ name: 'Kegiatan', rows }]), 'rangkuman-kegiatan.ods');
+  showToast('File ODS berhasil diekspor');
+}
+
+export function exportActivitiesPdf(query = '', period = '') {
+  const columns = [
+    { label: 'Tanggal', width: 90 }, { label: 'Kegiatan', width: 200 },
+    { label: 'Keterangan', width: 450 },
+  ];
+  const pdf = buildPdf({
+    title: 'Rangkuman Kegiatan Dewata Shelter',
+    tables: [{ title: period || 'Semua bulan', columns, rows: activityRows(query) }],
+  });
+  download(pdf, 'rangkuman-kegiatan.pdf');
   showToast('File PDF berhasil diekspor');
 }

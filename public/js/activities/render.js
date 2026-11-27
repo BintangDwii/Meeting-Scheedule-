@@ -1,0 +1,77 @@
+import { escapeHtml } from '../utils.js';
+import { openCellEditor } from '../ui/cell-editor.js';
+
+const SAVE_DELAY = 300;
+const pending = new Map();
+
+function cancelSave(key) {
+  const timer = pending.get(key);
+  if (timer) clearTimeout(timer);
+  pending.delete(key);
+}
+
+function triggerHtml(activity, field, extraClass = '') {
+  const value = activity[field];
+  return `<button type="button" class="cell-trigger ${extraClass} ${value ? '' : 'empty'}" data-editor="${field}" data-value="${escapeHtml(value)}" title="Klik untuk mengedit teks lengkap">${value ? escapeHtml(value) : '—'}</button>`;
+}
+
+export function renderTable(visible, total) {
+  document.getElementById('activityRows').innerHTML = visible.map(activity => `
+    <tr data-id="${activity.id}">
+      <td><input class="act-date" type="date" data-field="date" value="${escapeHtml(activity.date)}" aria-label="Tanggal"></td>
+      <td>${triggerHtml(activity, 'title', 'agenda-trigger')}</td>
+      <td>${triggerHtml(activity, 'description')}</td>
+      <td><div class="row-actions"><button class="icon-btn" data-delete="${activity.id}" title="Hapus kegiatan" aria-label="Hapus">✕</button></div></td>
+    </tr>`).join('');
+  document.getElementById('actEmpty').hidden = visible.length !== 0;
+  document.getElementById('actRowCount').textContent = `${visible.length} dari ${total} data`;
+}
+
+export function initTableEvents(handlers) {
+  const tbody = document.getElementById('activityRows');
+
+  tbody.addEventListener('input', event => {
+    const field = event.target.dataset.field;
+    if (!field) return;
+    const row = event.target.closest('tr[data-id]');
+    if (!row) return;
+    const id = Number(row.dataset.id);
+    const key = `${id}:${field}`;
+    cancelSave(key);
+    pending.set(key, setTimeout(() => {
+      pending.delete(key);
+      handlers.onUpdate(id, field, event.target.value);
+    }, SAVE_DELAY));
+  });
+
+  tbody.addEventListener('change', event => {
+    const field = event.target.dataset.field;
+    if (!field) return;
+    const row = event.target.closest('tr[data-id]');
+    if (!row) return;
+    const id = Number(row.dataset.id);
+    cancelSave(`${id}:${field}`);
+    handlers.onUpdate(id, field, event.target.value);
+    if (field === 'date') handlers.onRender();
+  });
+
+  tbody.addEventListener('click', event => {
+    const trigger = event.target.closest('[data-editor]');
+    if (trigger) {
+      const row = trigger.closest('tr[data-id]');
+      if (row) {
+        openCellEditor({
+          id: Number(row.dataset.id),
+          field: trigger.dataset.editor,
+          value: trigger.dataset.value,
+          anchor: trigger,
+          onSave: handlers.onEdit,
+        });
+      }
+      return;
+    }
+    const id = event.target.dataset.delete;
+    if (id === undefined) return;
+    handlers.onDelete(Number(id));
+  });
+}

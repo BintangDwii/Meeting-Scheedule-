@@ -36,3 +36,13 @@ export const inventoryApi = {
   update: (id, patch) => request(`/inventory/entries/${id}`, { method: 'PUT', body: JSON.stringify(patch) }),
   remove: id => request(`/inventory/entries/${id}`, { method: 'DELETE' }),
 };
+
+export const activitiesApi = {
+  list: month => {
+    const query = new URLSearchParams(month ? { month } : {}).toString();
+    return request(`/activities${query ? `?${query}` : ''}`);
+  },
+  create: data => request('/activities', { method: 'POST', body: JSON.stringify(data) }),
+  update: (id, patch) => request(`/activities/${id}`, { method: 'PUT', body: JSON.stringify(patch) }),
+  remove: id => request(`/activities/${id}`, { method: 'DELETE' }),
+};

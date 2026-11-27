@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { handleMeetingsApi } from './api.js';
 import { handleInventoryApi } from './inventory-api.js';
+import { handleActivitiesApi } from './activities-api.js';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const publicDir = path.join(rootDir, 'public');
@@ -61,6 +62,10 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname.startsWith('/api/inventory')) {
       await handleInventoryApi(req, res, url);
+      return;
+    }
+    if (url.pathname.startsWith('/api/activities')) {
+      await handleActivitiesApi(req, res, url);
       return;
     }
     if (url.pathname.startsWith('/api/')) {

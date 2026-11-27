@@ -55,6 +55,17 @@ db.exec(`
   );
 
   CREATE INDEX IF NOT EXISTS idx_inventory_entries_date ON inventory_entries(date, item_id);
+
+  CREATE TABLE IF NOT EXISTS activities (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date TEXT NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_activities_date ON activities(date);
 `);
 
 const samples = [
@@ -139,6 +150,26 @@ if (db.prepare('SELECT COUNT(*) AS count FROM inventory_items').get().count === 
         insertEntry.run(itemId, date, stock, usageAm, usagePm, restock, note, alert);
       }
     });
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+}
+
+const activitySamples = [
+  ['2026-11-23', 'Perbaikan pagar', 'Perbaikan pagar samping aula yang ambruk'],
+  ['2026-11-24', 'Pembersihan Pohon tumbang', 'Pembersihan pohon tumbang di shelter karena kena angin badai dan menggilir Jasa tebang pohon'],
+  ['2026-11-26', 'Perbaikan Freezer', 'Perbaikan Freezer yang kurang dingin dan memanggil teknisi'],
+];
+
+if (db.prepare('SELECT COUNT(*) AS count FROM activities').get().count === 0) {
+  const insert = db.prepare('INSERT INTO activities (date, title, description) VALUES (?, ?, ?)');
+  db.exec('BEGIN');
+  try {
+    for (const [date, title, description] of activitySamples) {
+      insert.run(date, title, description);
+    }
     db.exec('COMMIT');
   } catch (error) {
     db.exec('ROLLBACK');
@@ -262,5 +293,50 @@ export function deleteInventoryEntry(id) {
   const existing = getInventoryEntry(id);
   if (!existing) return null;
   db.prepare('DELETE FROM inventory_entries WHERE id = ?').run(id);
+  return existing;
+}
+
+const ACTIVITY_COLUMNS = 'id, date, title, description';
+const ACTIVITY_EDITABLE = ['date', 'title', 'description'];
+
+export function listActivities(month = '') {
+  if (month && /^\d{4}-\d{2}$/.test(month)) {
+    return db.prepare(`
+      SELECT ${ACTIVITY_COLUMNS} FROM activities
+      WHERE substr(date, 1, 7) = ? ORDER BY date ASC, id ASC
+    `).all(month);
+  }
+  return db.prepare(`
+    SELECT ${ACTIVITY_COLUMNS} FROM activities ORDER BY date ASC, id ASC
+  `).all();
+}
+
+export function getActivity(id) {
+  return db.prepare(`SELECT ${ACTIVITY_COLUMNS} FROM activities WHERE id = ?`).get(id);
+}
+
+export function createActivity(data) {
+  const columns = ACTIVITY_EDITABLE;
+  const placeholders = columns.map(() => '?').join(', ');
+  const result = db.prepare(`
+    INSERT INTO activities (${columns.join(', ')}) VALUES (${placeholders})
+  `).run(...columns.map(column => data[column]));
+  return getActivity(Number(result.lastInsertRowid));
+}
+
+export function updateActivity(id, patch) {
+  const columns = ACTIVITY_EDITABLE.filter(column => column in patch);
+  if (columns.length === 0) return getActivity(id);
+  const assignments = columns.map(column => `${column} = ?`).join(', ');
+  db.prepare(`
+    UPDATE activities SET ${assignments}, updated_at = datetime('now') WHERE id = ?
+  `).run(...columns.map(column => patch[column]), id);
+  return getActivity(id);
+}
+
+export function deleteActivity(id) {
+  const existing = getActivity(id);
+  if (!existing) return null;
+  db.prepare('DELETE FROM activities WHERE id = ?').run(id);
   return existing;
 }

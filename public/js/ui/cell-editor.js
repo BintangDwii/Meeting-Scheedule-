@@ -1,4 +1,7 @@
-const LABELS = { agenda: 'Agenda Meeting', notes: 'Catatan' };
+const LABELS = {
+  agenda: 'Agenda Meeting', notes: 'Catatan',
+  title: 'Kegiatan', description: 'Keterangan',
+};
 
 let element = null;
 let textarea = null;
