@@ -1,0 +1,14 @@
+{
+  "name": "meeting-schedule",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "check": "node --check server/index.js && node --check server/db.js && node --check server/http.js && node --check server/api.js && node --check server/inventory-api.js && node --check public/js/main.js && node --check public/js/api.js && node --check public/js/store.js && node --check public/js/utils.js && node --check public/js/toast.js && node --check public/js/tabs.js && node --check public/js/ui/table.js && node --check public/js/ui/stats.js && node --check public/js/ui/modal.js && node --check public/js/inventory/store.js && node --check public/js/inventory/render.js && node --check public/js/inventory/modal.js && node --check public/js/inventory/index.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meeting Schedule & Inventori</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <script type="module" src="/js/main.js"></script>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">▦</div>
+        <div>
+          <h1>Meeting Schedule</h1>
+          <p class="subtitle">Workspace untuk mengatur agenda, aktivitas meeting, dan stok shelter.</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="btn-light" id="exportBtn">↓ Export CSV</button>
+        <button class="btn-primary" id="addBtn">＋ Tambah Meeting</button>
+      </div>
+    </header>
+
+    <nav class="tabs" id="tabs">
+      <button class="tab active" type="button" data-tab="meetings">Meeting</button>
+      <button class="tab" type="button" data-tab="inventory">Inventori</button>
+    </nav>
+
+    <section id="tab-meetings" class="tab-panel">
+      <section class="stats">
+        <div class="stat"><div class="stat-label">TOTAL MEETING</div><div class="stat-value" id="totalCount">0</div><div class="stat-note">Semua jadwal tersimpan</div></div>
+        <div class="stat"><div class="stat-label">PLANNED</div><div class="stat-value" id="plannedCount">0</div><div class="stat-note">Menunggu pelaksanaan</div></div>
+        <div class="stat"><div class="stat-label">COMPLETED</div><div class="stat-value" id="completedCount">0</div><div class="stat-note">Meeting selesai</div></div>
+        <div class="stat"><div class="stat-label">RESCHEDULED</div><div class="stat-value" id="rescheduledCount">0</div><div class="stat-note">Perlu dijadwalkan ulang</div></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Daftar Meeting</div>
+            <div class="panel-desc">Klik kolom untuk mengedit data secara langsung.</div>
+          </div>
+          <div class="tools">
+            <input class="search" id="searchInput" type="search" placeholder="⌕ Cari agenda, peserta...">
+            <select class="filter" id="statusFilter">
+              <option value="">Semua status</option>
+              <option>Planned</option><option>Completed</option><option>Rescheduled</option><option>Cancelled</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th style="width:48px">No.</th><th>Tanggal</th><th>Hari</th><th>Jam</th>
+              <th>Agenda Meeting</th><th>Peserta</th><th>Lokasi / Link</th><th>Status</th><th>Catatan</th><th>Aksi</th>
+            </tr></thead>
+            <tbody id="meetingRows"></tbody>
+          </table>
+          <div class="empty" id="emptyState" hidden>Belum ada meeting. Klik <b>Tambah Meeting</b> untuk membuat jadwal pertama.</div>
+        </div>
+        <div class="foot"><span id="rowCount">0 data</span><span>Data tersimpan di database SQLite lokal</span></div>
+      </section>
+    </section>
+
+    <section id="tab-inventory" class="tab-panel" hidden>
+      <div class="inventory-head">
+        <div>
+          <h2 class="section-title">Stock Dewata Shelter</h2>
+          <p class="subtitle">Catatan stok harian per item. Sisa dihitung otomatis dari Stock − Pagi − Sore.</p>
+        </div>
+        <input class="filter month-filter" id="invMonth" type="month" value="2026-11" aria-label="Bulan">
+      </div>
+
+      <section class="stats inv-stats">
+        <div class="stat"><div class="stat-label">DAGING · SISA TERAKHIR</div><div class="stat-value" id="invDagingSisa">—</div><div class="stat-note" id="invDagingNote">Belum ada data</div></div>
+        <div class="stat"><div class="stat-label">BERAS · SISA TERAKHIR</div><div class="stat-value" id="invBerasSisa">—</div><div class="stat-note" id="invBerasNote">Belum ada data</div></div>
+        <div class="stat"><div class="stat-label">TOTAL RESTOCK BULAN INI</div><div class="stat-value" id="invRestockCount">0 kg</div><div class="stat-note">Dari seluruh item</div></div>
+        <div class="stat"><div class="stat-label">INFO SUPPLIER</div><div class="stat-value" id="invAlertCount">0</div><div class="stat-note">Entri perlu diperhatikan</div></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Catatan Stok Harian</div>
+            <div class="panel-desc">Klik kolom untuk mengedit. Tanggal merah menandakan info supplier.</div>
+          </div>
+          <div class="tools">
+            <input class="search" id="invSearch" type="search" placeholder="⌕ Cari catatan...">
+            <select class="filter" id="invItemFilter"><option value="">Semua item</option></select>
+            <button class="btn-light" id="invExportBtn">↓ Export CSV</button>
+            <button class="btn-primary" id="invAddBtn">＋ Tambah Entri</button>
+          </div>
+        </div>
+        <div class="inventory-grid" id="inventoryGrid"></div>
+        <div class="empty" id="invEmpty" hidden>Belum ada entri untuk bulan ini. Klik <b>Tambah Entri</b> untuk membuat data pertama.</div>
+        <div class="foot"><span id="invRowCount">0 data</span><span>Data tersimpan di database SQLite lokal</span></div>
+      </section>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <form class="modal" id="meetingForm">
+      <h2>Tambah Meeting</h2>
+      <p>Isi detail jadwal meeting baru.</p>
+      <div class="form-grid">
+        <div class="field"><label for="date">Tanggal</label><input id="date" type="date" required></div>
+        <div class="field"><label for="time">Jam</label><input id="time" type="time" required></div>
+        <div class="field full"><label for="agenda">Agenda Meeting</label><input id="agenda" placeholder="Contoh: Evaluasi operasional mingguan" required></div>
+        <div class="field"><label for="people">Peserta</label><input id="people" placeholder="Nama peserta"></div>
+        <div class="field"><label for="place">Lokasi / Link</label><input id="place" placeholder="Online / Shelter / alamat"></div>
+        <div class="field"><label for="status">Status</label><select id="status"><option>Planned</option><option>Completed</option><option>Rescheduled</option><option>Cancelled</option></select></div>
+        <div class="field"><label for="notes">Catatan</label><input id="notes" placeholder="Catatan singkat"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-light" id="cancelBtn">Batal</button>
+        <button type="submit" class="btn-primary">Simpan Meeting</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="modal-backdrop" id="invModalBackdrop">
+    <form class="modal" id="invForm">
+      <h2>Tambah Entri Stok</h2>
+      <p>Isi stok harian dan pemakaian Pagi/Sore.</p>
+      <div class="form-grid">
+        <div class="field"><label for="invDate">Tanggal</label><input id="invDate" type="date" required></div>
+        <div class="field"><label for="invItem">Item</label><select id="invItem" required></select></div>
+        <div class="field"><label for="invStock">Stock (kg)</label><input id="invStock" type="number" min="0" step="0.001" required></div>
+        <div class="field"><label for="invRestock">Restock (kg)</label><input id="invRestock" type="number" min="0" step="0.001" value="0"></div>
+        <div class="field"><label for="invAm">Pemakaian Pagi (kg)</label><input id="invAm" type="number" min="0" step="0.001" value="0"></div>
+        <div class="field"><label for="invPm">Pemakaian Sore (kg)</label><input id="invPm" type="number" min="0" step="0.001" value="0"></div>
+        <div class="field full"><label for="invNote">Catatan</label><input id="invNote" placeholder="Contoh: +100kg / info supplier"></div>
+        <div class="field full"><label class="check"><input id="invAlert" type="checkbox"> Tandai info supplier</label></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-light" id="invCancelBtn">Batal</button>
+        <button type="submit" class="btn-primary">Simpan Entri</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="toast" id="toast">Tersimpan</div>
+</body>
+</html>

@@ -1,0 +1,92 @@
+import { showToast } from './toast.js';
+import { store } from './store.js';
+import { renderTable, initTable } from './ui/table.js';
+import { renderStats } from './ui/stats.js';
+import { initModal } from './ui/modal.js';
+import { toCsv } from './utils.js';
+import { initTabs } from './tabs.js';
+import { initInventory } from './inventory/index.js';
+
+const $ = id => document.getElementById(id);
+
+function renderAll() {
+  const visible = store.visible();
+  renderTable(visible, store.meetings.length);
+  renderStats(store.meetings);
+}
+
+async function handleUpdate(id, field, value) {
+  try {
+    await store.update(id, { [field]: value });
+    if (field === 'status') renderStats(store.meetings);
+  } catch (error) {
+    showToast(error.message, true);
+    renderAll();
+  }
+}
+
+async function handleDelete(id) {
+  if (!confirm('Hapus jadwal meeting ini?')) return;
+  try {
+    await store.remove(id);
+    renderAll();
+    showToast('Meeting dihapus');
+  } catch (error) {
+    showToast(error.message, true);
+  }
+}
+
+async function handleCreate(data) {
+  await store.create(data);
+  renderAll();
+  showToast('Meeting berhasil ditambahkan');
+}
+
+function handleExport() {
+  const blob = new Blob([toCsv(store.meetings)], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = 'meeting-schedule.csv';
+  anchor.click();
+  URL.revokeObjectURL(url);
+  showToast('File CSV berhasil diekspor');
+}
+
+function bindShell() {
+  $('searchInput').addEventListener('input', event => {
+    store.query = event.target.value;
+    renderAll();
+  });
+  $('statusFilter').addEventListener('change', event => {
+    store.status = event.target.value;
+    renderAll();
+  });
+  $('exportBtn').addEventListener('click', handleExport);
+}
+
+async function bootstrap() {
+  bindShell();
+  initTable({
+    onUpdate: handleUpdate,
+    onDelete: handleDelete,
+    onRender: renderAll,
+    onStats: () => renderStats(store.meetings),
+  });
+  initModal(handleCreate);
+
+  let inventoryReady = false;
+  initTabs(async name => {
+    if (name !== 'inventory' || inventoryReady) return;
+    inventoryReady = await initInventory();
+  });
+
+  try {
+    await store.load();
+    renderAll();
+  } catch (error) {
+    showToast(`Gagal memuat data: ${error.message}`, true);
+  }
+}
+
+bootstrap();
