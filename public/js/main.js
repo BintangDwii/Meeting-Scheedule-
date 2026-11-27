@@ -4,8 +4,9 @@ import { renderTable, initTable } from './ui/table.js';
 import { renderStats } from './ui/stats.js';
 import { initModal } from './ui/modal.js';
 import { toCsv } from './utils.js';
-import { initTabs } from './tabs.js';
+import { initTabs, initSidebar } from './tabs.js';
 import { initInventory } from './inventory/index.js';
+import { exportMeetingsOds, exportMeetingsPdf } from './export/index.js';
 
 const $ = id => document.getElementById(id);
 
@@ -19,6 +20,7 @@ async function handleUpdate(id, field, value) {
   try {
     await store.update(id, { [field]: value });
     if (field === 'status') renderStats(store.meetings);
+    if (field === 'agenda' || field === 'notes') renderAll();
   } catch (error) {
     showToast(error.message, true);
     renderAll();
@@ -63,12 +65,16 @@ function bindShell() {
     renderAll();
   });
   $('exportBtn').addEventListener('click', handleExport);
+  $('meetingExportOdsBtn').addEventListener('click', exportMeetingsOds);
+  $('meetingExportPdfBtn').addEventListener('click', exportMeetingsPdf);
 }
 
 async function bootstrap() {
   bindShell();
+  initSidebar();
   initTable({
     onUpdate: handleUpdate,
+    onEdit: handleUpdate,
     onDelete: handleDelete,
     onRender: renderAll,
     onStats: () => renderStats(store.meetings),

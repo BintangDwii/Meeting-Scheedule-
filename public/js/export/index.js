@@ -1,0 +1,87 @@
+import { store } from '../store.js';
+import { inventoryStore } from '../inventory/store.js';
+import { dayName } from '../utils.js';
+import { showToast } from '../toast.js';
+import { buildOds, textCell, numberCell } from './ods.js';
+import { buildPdf } from './pdf.js';
+
+const meetingHeaders = ['No.', 'Tanggal', 'Hari', 'Jam', 'Agenda Meeting', 'Peserta', 'Lokasi / Link', 'Status', 'Catatan'];
+const inventoryHeaders = ['Tanggal', 'Stock (kg)', 'Pagi (kg)', 'Sore (kg)', 'Sisa (kg)', 'Restock (kg)', 'Catatan', 'Alert'];
+
+function download(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
+function meetingRows() {
+  return store.meetings.map((meeting, index) => [
+    String(index + 1).padStart(2, '0'), meeting.date, dayName(meeting.date), meeting.time,
+    meeting.agenda, meeting.people, meeting.place, meeting.status, meeting.notes,
+  ]);
+}
+
+function inventoryRows(item) {
+  return inventoryStore.entries
+    .filter(entry => entry.item_id === item.id)
+    .map(entry => [
+      entry.date, entry.stock_kg, entry.usage_am_kg, entry.usage_pm_kg,
+      entry.sisa_kg, entry.restock_kg, entry.note, entry.alert ? 'info supplier' : '',
+    ]);
+}
+
+export function exportMeetingsOds() {
+  const rows = [meetingHeaders.map(textCell), ...meetingRows().map(row => row.map(textCell))];
+  download(buildOds([{ name: 'Meeting', rows }]), 'meeting-schedule.ods');
+  showToast('File ODS berhasil diekspor');
+}
+
+export function exportMeetingsPdf() {
+  const columns = [
+    { label: meetingHeaders[0], width: 22 }, { label: meetingHeaders[1], width: 62 },
+    { label: meetingHeaders[2], width: 55 }, { label: meetingHeaders[3], width: 35 },
+    { label: meetingHeaders[4], width: 200 }, { label: meetingHeaders[5], width: 95 },
+    { label: meetingHeaders[6], width: 90 }, { label: meetingHeaders[7], width: 55 },
+    { label: meetingHeaders[8], width: 135 },
+  ];
+  const pdf = buildPdf({
+    title: 'Meeting Schedule',
+    tables: [{ title: 'Daftar Meeting', columns, rows: meetingRows() }],
+  });
+  download(pdf, 'meeting-schedule.pdf');
+  showToast('File PDF berhasil diekspor');
+}
+
+export function exportInventoryOds() {
+  const sheets = inventoryStore.items.map(item => ({
+    name: item.name,
+    rows: [
+      inventoryHeaders.map(textCell),
+      ...inventoryRows(item).map(row => [
+        textCell(row[0]), numberCell(row[1]), numberCell(row[2]), numberCell(row[3]),
+        numberCell(row[4]), numberCell(row[5]), textCell(row[6]), textCell(row[7]),
+      ]),
+    ],
+  }));
+  download(buildOds(sheets), 'inventori.ods');
+  showToast('File ODS berhasil diekspor');
+}
+
+export function exportInventoryPdf() {
+  const columns = [
+    { label: inventoryHeaders[0], width: 70 }, { label: inventoryHeaders[1], width: 60 },
+    { label: inventoryHeaders[2], width: 55 }, { label: inventoryHeaders[3], width: 55 },
+    { label: inventoryHeaders[4], width: 55 }, { label: inventoryHeaders[5], width: 65 },
+    { label: inventoryHeaders[6], width: 150 },
+  ];
+  const tables = inventoryStore.items.map(item => ({
+    title: `Stock ${item.name}`,
+    columns,
+    rows: inventoryRows(item).map(row => row.slice(0, 7)),
+  }));
+  download(buildPdf({ title: 'Stock Dewata Shelter', tables }), 'inventori.pdf');
+  showToast('File PDF berhasil diekspor');
+}

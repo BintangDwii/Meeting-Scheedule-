@@ -1,4 +1,5 @@
 import { dayName, escapeHtml, statusClass, STATUSES } from '../utils.js';
+import { openCellEditor } from './cell-editor.js';
 
 const SAVE_DELAY = 300;
 const pending = new Map();
@@ -16,13 +17,13 @@ export function renderTable(visible, total) {
       <td><input class="date" type="date" data-field="date" value="${escapeHtml(meeting.date)}" aria-label="Tanggal"></td>
       <td style="color:#7b8497;white-space:nowrap">${escapeHtml(dayName(meeting.date))}</td>
       <td><input type="time" data-field="time" value="${escapeHtml(meeting.time)}" aria-label="Jam"></td>
-      <td><input class="agenda" data-field="agenda" value="${escapeHtml(meeting.agenda)}" aria-label="Agenda"></td>
+      <td><button type="button" class="cell-trigger agenda-trigger ${meeting.agenda ? '' : 'empty'}" data-editor="agenda" data-value="${escapeHtml(meeting.agenda)}" title="Klik untuk mengedit teks lengkap">${meeting.agenda ? escapeHtml(meeting.agenda) : '—'}</button></td>
       <td><input class="people" data-field="people" value="${escapeHtml(meeting.people)}" aria-label="Peserta"></td>
       <td><input class="place" data-field="place" value="${escapeHtml(meeting.place)}" aria-label="Lokasi"></td>
       <td><select class="status ${statusClass(meeting.status)}" data-field="status" aria-label="Status">
         ${STATUSES.map(status => `<option ${meeting.status === status ? 'selected' : ''}>${status}</option>`).join('')}
       </select></td>
-      <td><input class="notes" data-field="notes" value="${escapeHtml(meeting.notes)}" aria-label="Catatan"></td>
+      <td><button type="button" class="cell-trigger ${meeting.notes ? '' : 'empty'}" data-editor="notes" data-value="${escapeHtml(meeting.notes)}" title="Klik untuk mengedit teks lengkap">${meeting.notes ? escapeHtml(meeting.notes) : '—'}</button></td>
       <td><div class="row-actions"><button class="icon-btn" data-delete="${meeting.id}" title="Hapus meeting" aria-label="Hapus">✕</button></div></td>
     </tr>`).join('');
   document.getElementById('emptyState').hidden = visible.length !== 0;
@@ -63,6 +64,20 @@ export function initTable(handlers) {
   });
 
   tbody.addEventListener('click', event => {
+    const trigger = event.target.closest('[data-editor]');
+    if (trigger) {
+      const row = trigger.closest('tr[data-id]');
+      if (row) {
+        openCellEditor({
+          id: Number(row.dataset.id),
+          field: trigger.dataset.editor,
+          value: trigger.dataset.value,
+          anchor: trigger,
+          onSave: handlers.onEdit,
+        });
+      }
+      return;
+    }
     const id = event.target.dataset.delete;
     if (id === undefined) return;
     handlers.onDelete(Number(id));

@@ -1,10 +1,37 @@
+import { inventoryApi } from '../api.js';
 import { showToast } from '../toast.js';
 import { inventoryStore } from './store.js';
 import { renderTables, renderSummary, initInventoryTableEvents } from './render.js';
 import { initInventoryModal } from './modal.js';
+import { exportInventoryOds, exportInventoryPdf } from '../export/index.js';
+
+let monthsReady = false;
 
 function currentMonth() {
   return document.getElementById('invMonth').value || '';
+}
+
+function monthLabel(month) {
+  const [year, number] = month.split('-').map(Number);
+  return new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' })
+    .format(new Date(year, number - 1, 1));
+}
+
+async function refreshMonths() {
+  const entries = await inventoryApi.list({});
+  const months = [...new Set(entries.map(entry => entry.date.slice(0, 7)))].sort().reverse();
+  const select = document.getElementById('invMonth');
+  const previous = select.value;
+  select.innerHTML = '<option value="">Semua bulan</option>' + months
+    .map(month => `<option value="${month}">${monthLabel(month)}</option>`)
+    .join('');
+
+  if (!monthsReady) {
+    select.value = months.includes('2026-11') ? '2026-11' : (months[0] ?? '');
+    monthsReady = true;
+  } else if (previous) {
+    select.value = months.includes(previous) ? previous : '';
+  }
 }
 
 function currentQuery() {
@@ -45,6 +72,7 @@ async function handleDelete(id) {
   if (!confirm('Hapus entri stok ini?')) return;
   try {
     await inventoryStore.remove(id);
+    await refreshMonths();
     render();
     showToast('Entri dihapus');
   } catch (error) {
@@ -66,6 +94,7 @@ async function handleAlert(id) {
 
 async function handleCreate(data) {
   await inventoryStore.create(data);
+  await refreshMonths();
   render();
   showToast('Entri stok berhasil ditambahkan');
 }
@@ -98,6 +127,8 @@ function bindFilters() {
   document.getElementById('invItemFilter').addEventListener('change', render);
   document.getElementById('invMonth').addEventListener('change', load);
   document.getElementById('invExportBtn').addEventListener('click', handleExport);
+  document.getElementById('invExportOdsBtn').addEventListener('click', exportInventoryOds);
+  document.getElementById('invExportPdfBtn').addEventListener('click', exportInventoryPdf);
 }
 
 export async function initInventory() {
@@ -108,6 +139,13 @@ export async function initInventory() {
     onRender: render,
   });
   bindFilters();
+
+  try {
+    await refreshMonths();
+  } catch (error) {
+    showToast(`Gagal memuat daftar bulan: ${error.message}`, true);
+    return false;
+  }
 
   const ok = await load();
   if (!ok) return false;
