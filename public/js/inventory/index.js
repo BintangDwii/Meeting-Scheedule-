@@ -1,37 +1,42 @@
-import { inventoryApi } from '../api.js';
 import { showToast } from '../toast.js';
 import { inventoryStore } from './store.js';
 import { renderTables, renderSummary, initInventoryTableEvents } from './render.js';
 import { initInventoryModal } from './modal.js';
 import { exportInventoryOds, exportInventoryPdf } from '../export/index.js';
 
-let monthsReady = false;
+let activeMonth = '';
+
+function todayMonth() {
+  const now = new Date();
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 7);
+}
 
 function currentMonth() {
-  return document.getElementById('invMonth').value || '';
+  return activeMonth;
 }
 
 function monthLabel(month) {
   const [year, number] = month.split('-').map(Number);
-  return new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' })
-    .format(new Date(year, number - 1, 1));
+  return new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric' })
+    .format(new Date(year, number - 1, 1)).toUpperCase();
 }
 
-async function refreshMonths() {
-  const entries = await inventoryApi.list({});
-  const months = [...new Set(entries.map(entry => entry.date.slice(0, 7)))].sort().reverse();
-  const select = document.getElementById('invMonth');
-  const previous = select.value;
-  select.innerHTML = '<option value="">Semua bulan</option>' + months
-    .map(month => `<option value="${month}">${monthLabel(month)}</option>`)
-    .join('');
+function updateMonthLabel() {
+  document.getElementById('invMonthLabel').textContent = activeMonth ? monthLabel(activeMonth) : 'SEMUA BULAN';
+}
 
-  if (!monthsReady) {
-    select.value = months.includes('2026-11') ? '2026-11' : (months[0] ?? '');
-    monthsReady = true;
-  } else if (previous) {
-    select.value = months.includes(previous) ? previous : '';
-  }
+async function setMonth(month) {
+  activeMonth = month;
+  updateMonthLabel();
+  await load();
+}
+
+function shiftMonth(delta) {
+  const [year, number] = (activeMonth || todayMonth()).split('-').map(Number);
+  const date = new Date(year, number - 1 + delta, 1);
+  const next = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+  setMonth(next);
 }
 
 function currentQuery() {
@@ -72,7 +77,6 @@ async function handleDelete(id) {
   if (!confirm('Hapus entri stok ini?')) return;
   try {
     await inventoryStore.remove(id);
-    await refreshMonths();
     render();
     showToast('Entri dihapus');
   } catch (error) {
@@ -94,7 +98,6 @@ async function handleAlert(id) {
 
 async function handleCreate(data) {
   await inventoryStore.create(data);
-  await refreshMonths();
   render();
   showToast('Entri stok berhasil ditambahkan');
 }
@@ -125,7 +128,9 @@ function handleExport() {
 function bindFilters() {
   document.getElementById('invSearch').addEventListener('input', render);
   document.getElementById('invItemFilter').addEventListener('change', render);
-  document.getElementById('invMonth').addEventListener('change', load);
+  document.getElementById('invPrev').addEventListener('click', () => shiftMonth(-1));
+  document.getElementById('invNext').addEventListener('click', () => shiftMonth(1));
+  document.getElementById('invAllMonths').addEventListener('click', () => setMonth(''));
   document.getElementById('invExportBtn').addEventListener('click', handleExport);
   document.getElementById('invExportOdsBtn').addEventListener('click', exportInventoryOds);
   document.getElementById('invExportPdfBtn').addEventListener('click', exportInventoryPdf);
@@ -140,12 +145,8 @@ export async function initInventory() {
   });
   bindFilters();
 
-  try {
-    await refreshMonths();
-  } catch (error) {
-    showToast(`Gagal memuat daftar bulan: ${error.message}`, true);
-    return false;
-  }
+  activeMonth = todayMonth();
+  updateMonthLabel();
 
   const ok = await load();
   if (!ok) return false;

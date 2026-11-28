@@ -149,7 +149,6 @@ td .notes { min-width:160px; }
 .popover-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:10px; }
 .section-title { margin:0; font-size:20px; letter-spacing:-.5px; }
 .inventory-head { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:18px; }
-.month-filter { min-width:150px; }
 .tools { flex-wrap:wrap; }
 .inventory-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px; padding:18px; align-items:start; }
 .inv-card { background:var(--surface); border:1px solid var(--line); border-radius:13px; overflow:hidden; }

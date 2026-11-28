@@ -142,7 +142,12 @@
           <h2 class="section-title">Stock Dewata Shelter</h2>
           <p class="subtitle">Catatan stok harian per item. Sisa dihitung otomatis dari Stock − Pagi − Sore.</p>
         </div>
-        <select class="filter month-filter" id="invMonth" aria-label="Bulan"></select>
+        <div class="cal-nav">
+          <button class="btn-light cal-nav-btn" id="invPrev" type="button" aria-label="Bulan sebelumnya">‹</button>
+          <span class="cal-month" id="invMonthLabel"></span>
+          <button class="btn-light cal-nav-btn" id="invNext" type="button" aria-label="Bulan berikutnya">›</button>
+          <button class="btn-light" id="invAllMonths" type="button">Semua bulan</button>
+        </div>
       </div>
 
       <section class="stats inv-stats">
@@ -179,7 +184,12 @@
           <h2 class="section-title">Rangkuman Kegiatan Dewata Shelter</h2>
           <p class="subtitle">Catatan kegiatan dan pekerjaan di shelter per bulan.</p>
         </div>
-        <select class="filter month-filter" id="actMonth" aria-label="Bulan"></select>
+        <div class="cal-nav">
+          <button class="btn-light cal-nav-btn" id="actPrev" type="button" aria-label="Bulan sebelumnya">‹</button>
+          <span class="cal-month" id="actMonthLabel"></span>
+          <button class="btn-light cal-nav-btn" id="actNext" type="button" aria-label="Bulan berikutnya">›</button>
+          <button class="btn-light" id="actAllMonths" type="button">Semua bulan</button>
+        </div>
       </div>
 
       <section class="panel">

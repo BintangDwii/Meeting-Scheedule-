@@ -1,4 +1,3 @@
-import { activitiesApi } from '../api.js';
 import { showToast } from '../toast.js';
 import { activitiesStore } from './store.js';
 import { renderTable, initTableEvents } from './render.js';
@@ -7,10 +6,16 @@ import {
   exportActivitiesCsv, exportActivitiesOds, exportActivitiesPdf,
 } from '../export/index.js';
 
-let monthsReady = false;
+let activeMonth = '';
+
+function todayMonth() {
+  const now = new Date();
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 7);
+}
 
 function currentMonth() {
-  return document.getElementById('actMonth').value || '';
+  return activeMonth;
 }
 
 function currentQuery() {
@@ -19,25 +24,25 @@ function currentQuery() {
 
 function monthLabel(month) {
   const [year, number] = month.split('-').map(Number);
-  return new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' })
-    .format(new Date(year, number - 1, 1));
+  return new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric' })
+    .format(new Date(year, number - 1, 1)).toUpperCase();
 }
 
-async function refreshMonths() {
-  const entries = await activitiesApi.list();
-  const months = [...new Set(entries.map(entry => entry.date.slice(0, 7)))].sort().reverse();
-  const select = document.getElementById('actMonth');
-  const previous = select.value;
-  select.innerHTML = '<option value="">Semua bulan</option>' + months
-    .map(month => `<option value="${month}">${monthLabel(month)}</option>`)
-    .join('');
+function updateMonthLabel() {
+  document.getElementById('actMonthLabel').textContent = activeMonth ? monthLabel(activeMonth) : 'SEMUA BULAN';
+}
 
-  if (!monthsReady) {
-    select.value = months.includes('2026-11') ? '2026-11' : (months[0] ?? '');
-    monthsReady = true;
-  } else if (previous) {
-    select.value = months.includes(previous) ? previous : '';
-  }
+async function setMonth(month) {
+  activeMonth = month;
+  updateMonthLabel();
+  await load();
+}
+
+function shiftMonth(delta) {
+  const [year, number] = (activeMonth || todayMonth()).split('-').map(Number);
+  const date = new Date(year, number - 1 + delta, 1);
+  const next = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+  setMonth(next);
 }
 
 function render() {
@@ -70,7 +75,6 @@ async function handleDelete(id) {
   if (!confirm('Hapus kegiatan ini?')) return;
   try {
     await activitiesStore.remove(id);
-    await refreshMonths();
     render();
     showToast('Kegiatan dihapus');
   } catch (error) {
@@ -80,14 +84,15 @@ async function handleDelete(id) {
 
 async function handleCreate(data) {
   await activitiesStore.create(data);
-  await refreshMonths();
   render();
   showToast('Kegiatan berhasil ditambahkan');
 }
 
 function bindFilters() {
   document.getElementById('actSearch').addEventListener('input', render);
-  document.getElementById('actMonth').addEventListener('change', load);
+  document.getElementById('actPrev').addEventListener('click', () => shiftMonth(-1));
+  document.getElementById('actNext').addEventListener('click', () => shiftMonth(1));
+  document.getElementById('actAllMonths').addEventListener('click', () => setMonth(''));
   document.getElementById('actExportCsvBtn').addEventListener('click', exportActivitiesCsv);
   document.getElementById('actExportOdsBtn').addEventListener('click', exportActivitiesOds);
   document.getElementById('actExportPdfBtn').addEventListener('click', () => exportActivitiesPdf(currentQuery(), currentMonth()));
@@ -102,12 +107,8 @@ export async function initActivities() {
   });
   bindFilters();
 
-  try {
-    await refreshMonths();
-  } catch (error) {
-    showToast(`Gagal memuat daftar bulan: ${error.message}`, true);
-    return false;
-  }
+  activeMonth = todayMonth();
+  updateMonthLabel();
 
   const ok = await load();
   if (!ok) return false;
