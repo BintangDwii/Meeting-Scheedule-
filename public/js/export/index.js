@@ -36,7 +36,7 @@ function inventoryRows(item, query = '', itemId = '') {
 
 export function exportMeetingsOds(data = store.visible()) {
   const rows = [meetingHeaders.map(textCell), ...meetingRows(data).map(row => row.map(textCell))];
-  download(buildOds([{ name: 'Meeting', rows }]), 'meeting-schedule.ods');
+  download(buildOds([{ name: 'Meeting', rows }]), 'my-workspace-meetings.ods');
   showToast('File ODS berhasil diekspor');
 }
 
@@ -49,10 +49,10 @@ export function exportMeetingsPdf(data = store.visible()) {
     { label: meetingHeaders[8], width: 135 },
   ];
   const pdf = buildPdf({
-    title: 'Meeting Schedule',
+    title: 'My Workspace',
     tables: [{ title: 'Daftar Meeting', columns, rows: meetingRows(data) }],
   });
-  download(pdf, 'meeting-schedule.pdf');
+  download(pdf, 'my-workspace-meetings.pdf');
   showToast('File PDF berhasil diekspor');
 }
 

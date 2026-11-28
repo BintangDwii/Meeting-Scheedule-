@@ -1,4 +1,4 @@
-const STORAGE_KEY = 'meeting-schedule-theme';
+const STORAGE_KEY = 'my-workspace-theme';
 
 function readTheme() {
   try {

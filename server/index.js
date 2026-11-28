@@ -86,5 +86,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(port, () => {
-  console.log(`Meeting Schedule berjalan di http://localhost:${port}`);
+  console.log(`My Workspace berjalan di http://localhost:${port}`);
 });

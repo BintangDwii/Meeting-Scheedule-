@@ -1,5 +1,5 @@
 const TABS = ['meetings', 'calendar', 'inventory', 'activities'];
-const STORAGE_KEY = 'meeting-schedule-tab';
+const STORAGE_KEY = 'my-workspace-tab';
 
 function readStoredTab() {
   try {

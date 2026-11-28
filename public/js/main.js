@@ -96,7 +96,7 @@ function handleExport() {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = 'meeting-schedule.csv';
+  anchor.download = 'my-workspace-meetings.csv';
   anchor.click();
   URL.revokeObjectURL(url);
   showToast('File CSV berhasil diekspor');

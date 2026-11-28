@@ -41,7 +41,7 @@ function contentXml(sheets) {
 function metaXml() {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <office:document-meta xmlns:office="${OFFICE_NS}" xmlns:meta="${META_NS}" office:version="1.2">
-<office:meta><meta:generator>Meeting Schedule</meta:generator></office:meta>
+<office:meta><meta:generator>My Workspace</meta:generator></office:meta>
 </office:document-meta>`;
 }
 
