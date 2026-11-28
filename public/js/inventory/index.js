@@ -97,9 +97,15 @@ async function handleAlert(id) {
 }
 
 async function handleCreate(data) {
-  await inventoryStore.create(data);
-  render();
-  showToast('Entri stok berhasil ditambahkan');
+  try {
+    const saved = await inventoryStore.create(data);
+    render();
+    showToast('Entri stok berhasil disimpan');
+    return saved;
+  } catch (error) {
+    showToast(error.message, true);
+    throw error;
+  }
 }
 
 function handleExport() {

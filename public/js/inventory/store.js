@@ -23,10 +23,14 @@ export const inventoryStore = {
   },
 
   async create(data) {
-    const created = await inventoryApi.create(data);
-    this.entries.push(created);
+    const saved = await inventoryApi.create(data);
+    const index = this.entries.findIndex(entry =>
+      entry.item_id === saved.item_id && entry.date === saved.date
+    );
+    if (index === -1) this.entries.push(saved);
+    else this.entries[index] = saved;
     this.sort();
-    return created;
+    return saved;
   },
 
   async update(id, patch) {

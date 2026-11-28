@@ -3,6 +3,7 @@ import { escapeHtml } from '../utils.js';
 const backdrop = document.getElementById('invModalBackdrop');
 const form = document.getElementById('invForm');
 let onSubmit = async () => {};
+let submitting = false;
 
 function closeModal() {
   backdrop.classList.remove('open');
@@ -36,6 +37,8 @@ export function initInventoryModal(items, handler) {
   });
   form.addEventListener('submit', async event => {
     event.preventDefault();
+    if (submitting) return;
+    submitting = true;
     const data = {
       date: document.getElementById('invDate').value,
       item_id: Number(document.getElementById('invItem').value),
@@ -46,7 +49,12 @@ export function initInventoryModal(items, handler) {
       note: document.getElementById('invNote').value.trim(),
       alert: document.getElementById('invAlert').checked ? 1 : 0,
     };
-    const saved = await onSubmit(data).then(() => true, () => false);
+    let saved = false;
+    try {
+      saved = await onSubmit(data).then(() => true, () => false);
+    } finally {
+      submitting = false;
+    }
     if (saved) closeModal();
   });
 }

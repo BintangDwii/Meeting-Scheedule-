@@ -1,6 +1,6 @@
 import {
-  createInventoryEntry, deleteInventoryEntry, getInventoryEntry, getInventoryItem,
-  listInventoryEntries, listInventoryItems, updateInventoryEntry,
+  deleteInventoryEntry, getInventoryEntry, getInventoryItem,
+  listInventoryEntries, listInventoryItems, updateInventoryEntry, upsertInventoryEntry,
 } from './db.js';
 import { HttpError, parseId, readJson, sendJson } from './http.js';
 
@@ -78,8 +78,8 @@ async function route(req, res, url) {
     }
 
     if (req.method === 'POST' && id === null) {
-      const entry = createInventoryEntry(normalize(await readJson(req)));
-      return sendJson(res, 201, entry);
+      const entry = upsertInventoryEntry(normalize(await readJson(req)));
+      return sendJson(res, 200, entry);
     }
 
     if ((req.method === 'PUT' || req.method === 'PATCH') && id !== null) {

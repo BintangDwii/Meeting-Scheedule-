@@ -279,6 +279,21 @@ export function createInventoryEntry(data) {
   return getInventoryEntry(Number(result.lastInsertRowid));
 }
 
+export function upsertInventoryEntry(data) {
+  const columns = INVENTORY_EDITABLE;
+  const placeholders = columns.map(() => '?').join(', ');
+  const assignments = columns
+    .filter(column => column !== 'item_id' && column !== 'date')
+    .map(column => `${column} = excluded.${column}`)
+    .join(', ');
+  const row = db.prepare(`
+    INSERT INTO inventory_entries (${columns.join(', ')}) VALUES (${placeholders})
+    ON CONFLICT(item_id, date) DO UPDATE SET ${assignments}, updated_at = datetime('now')
+    RETURNING id
+  `).get(...columns.map(column => data[column]));
+  return getInventoryEntry(Number(row.id));
+}
+
 export function updateInventoryEntry(id, patch) {
   const columns = INVENTORY_EDITABLE.filter(column => column in patch);
   if (columns.length === 0) return getInventoryEntry(id);
