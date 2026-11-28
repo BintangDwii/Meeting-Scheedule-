@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dewata Shelter Workspace</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23315efb'/%3E%3Crect x='7' y='9' width='18' height='16' rx='3' fill='white'/%3E%3Cpath d='M11 6v6M21 6v6M7 15h18' stroke='%23315efb' stroke-width='2'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/css/styles.css">
   <script type="module" src="/js/main.js"></script>
 </head>
@@ -70,7 +71,7 @@
       <button class="side-link" id="tabBtn-inventory" type="button" role="tab" aria-selected="false" aria-controls="tab-inventory" data-tab="inventory"><svg class="icon"><use href="#i-inventory"></use></svg> <span>Inventori</span></button>
       <button class="side-link" id="tabBtn-activities" type="button" role="tab" aria-selected="false" aria-controls="tab-activities" data-tab="activities"><svg class="icon"><use href="#i-activity"></use></svg> <span>Rangkuman</span></button>
     </nav>
-    <div class="side-foot">Data tersimpan lokal</div>
+    <div class="side-foot"><span>Data tersimpan lokal</span><button class="theme-toggle" id="themeToggle" type="button" aria-label="Gunakan tema gelap">◐</button></div>
   </aside>
 
   <main class="app">
@@ -120,16 +121,23 @@
           <h2 class="section-title">Kalender Meeting</h2>
           <p class="subtitle">Lihat jadwal meeting per bulan. Klik tanggal untuk membuka detailnya.</p>
         </div>
-        <div class="cal-nav">
-          <button class="btn-light cal-nav-btn" id="calPrev" type="button" aria-label="Bulan sebelumnya">‹</button>
-          <span class="cal-month" id="calMonth"></span>
-          <button class="btn-light cal-nav-btn" id="calNext" type="button" aria-label="Bulan berikutnya">›</button>
-          <button class="btn-light" id="calToday" type="button" aria-label="Kembali ke bulan ini" title="Kembali ke bulan ini"></button>
+        <div class="cal-controls">
+          <div class="cal-view-switch" role="group" aria-label="Tampilan kalender">
+            <button class="btn-light cal-view-btn active" type="button" data-view="month" aria-pressed="true">Bulan</button>
+            <button class="btn-light cal-view-btn" type="button" data-view="week" aria-pressed="false">Minggu</button>
+            <button class="btn-light cal-view-btn" type="button" data-view="agenda" aria-pressed="false">Agenda</button>
+          </div>
+          <div class="cal-nav">
+            <button class="btn-light cal-nav-btn" id="calPrev" type="button" aria-label="Sebelumnya">‹</button>
+            <span class="cal-month" id="calMonth"></span>
+            <button class="btn-light cal-nav-btn" id="calNext" type="button" aria-label="Berikutnya">›</button>
+            <button class="btn-light" id="calToday" type="button" aria-label="Kembali ke bulan ini" title="Kembali ke bulan ini"></button>
+          </div>
         </div>
       </div>
 
       <section class="panel cal-panel">
-        <div class="cal-weekdays">
+        <div class="cal-weekdays" id="calWeekdays">
           <span>MIN</span><span>SEN</span><span>SEL</span><span>RAB</span><span>KAM</span><span>JUM</span><span>SAB</span>
         </div>
         <div class="cal-grid" id="calGrid"></div>

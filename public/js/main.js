@@ -9,6 +9,7 @@ import { initTabs, initSidebar } from './tabs.js';
 import { initInventory } from './inventory/index.js';
 import { initActivities } from './activities/index.js';
 import { withLoading } from './ui/loading.js';
+import { initTheme } from './theme.js';
 import { exportMeetingsOds, exportMeetingsPdf } from './export/index.js';
 
 const $ = id => document.getElementById(id);
@@ -163,6 +164,7 @@ function bindShell() {
 }
 
 async function bootstrap() {
+  initTheme();
   bindShell();
   initSidebar();
   initTable({

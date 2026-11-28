@@ -1,5 +1,5 @@
 import { store } from '../store.js';
-import { dayName, escapeHtml, statusClass, STATUSES } from '../utils.js';
+import { dayName, escapeHtml, statusClass, STATUSES, relativeDay } from '../utils.js';
 
 const $ = id => document.getElementById(id);
 
@@ -19,7 +19,17 @@ function shortLabel(iso) {
     .format(new Date(`${iso}T00:00:00`));
 }
 
-function monthTitle() {
+function periodTitle() {
+  if (view === 'week') {
+    const date = new Date(`${selected ?? todayISO()}T00:00:00`);
+    date.setDate(date.getDate() - date.getDay());
+    const end = new Date(date);
+    end.setDate(end.getDate() + 6);
+    const options = { day: 'numeric', month: 'short' };
+    const start = new Intl.DateTimeFormat('id-ID', options).format(date);
+    const finish = new Intl.DateTimeFormat('id-ID', { ...options, year: 'numeric' }).format(end);
+    return `${start.toUpperCase()} – ${finish.toUpperCase()}`;
+  }
   return new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric' })
     .format(new Date(year, month, 1)).toUpperCase();
 }
@@ -35,6 +45,7 @@ function groupedMeetings() {
 
 let year;
 let month;
+let view = 'month';
 let selected = null;
 let grid;
 let backdrop;
@@ -45,6 +56,7 @@ let eventList;
 let addLabel;
 let countLabel;
 let monthLabel;
+let weekdays;
 let onAdd = () => {};
 let onEdit = () => {};
 let onDelete = () => {};
@@ -75,11 +87,48 @@ function renderGrid(grouped, today) {
   grid.innerHTML = cells.join('');
 }
 
+function renderWeek(grouped, today) {
+  const anchor = new Date(`${selected ?? today}T00:00:00`);
+  anchor.setDate(anchor.getDate() - anchor.getDay());
+  const days = [];
+  for (let index = 0; index < 7; index++) {
+    const date = new Date(anchor);
+    date.setDate(anchor.getDate() + index);
+    const iso = toISO(date);
+    const items = grouped.get(iso) ?? [];
+    const events = items.map(meeting =>
+      `<button type="button" class="cal-event ${statusClass(meeting.status)}" data-event="${meeting.id}">${escapeHtml(meeting.time)} · ${escapeHtml(meeting.agenda)}</button>`
+    ).join('') || '<span class="cal-more">Tidak ada meeting</span>';
+    days.push(`<div class="cal-week-day${iso === today ? ' today' : ''}" data-date="${iso}">
+      <div class="cal-week-head"><span>${dayName(iso).slice(0, 3)}</span><strong>${date.getDate()}</strong></div>
+      <div class="cal-week-events">${events}</div>
+    </div>`);
+  }
+  grid.innerHTML = days.join('');
+}
+
+function renderAgenda(grouped) {
+  const prefix = `${year}-${String(month + 1).padStart(2, '0')}`;
+  const dates = [...grouped.keys()].filter(date => date.startsWith(prefix)).sort();
+  if (!dates.length) {
+    grid.innerHTML = '<p class="empty">Belum ada meeting bulan ini.</p>';
+    return;
+  }
+  grid.innerHTML = dates.map(date => `<div class="agenda-group">
+    <div class="agenda-date">${dayName(date)} · ${shortLabel(date)}${relativeDay(date) ? ` · ${relativeDay(date)}` : ''}</div>
+    ${grouped.get(date).map(meeting => `<button type="button" class="agenda-row" data-date="${date}">
+      <span class="agenda-time">${escapeHtml(meeting.time)}</span>
+      <span class="agenda-title">${escapeHtml(meeting.agenda)}</span>
+      <span class="agenda-status ${statusClass(meeting.status)}">${escapeHtml(meeting.status)}</span>
+    </button>`).join('')}
+  </div>`).join('');
+}
+
 function renderSheet(iso, grouped) {
   const items = grouped.get(iso) ?? [];
   const label = shortLabel(iso);
   title.textContent = `${Number(iso.slice(8))} ${dayName(iso)}`;
-  subtitle.textContent = label;
+  subtitle.textContent = relativeDay(iso) ? `${label} · ${relativeDay(iso)}` : label;
   addLabel.textContent = `Tambah pd ${label}`;
   if (!items.length) {
     eventList.innerHTML = '<p class="empty">Belum ada meeting pada tanggal ini.</p>';
@@ -106,8 +155,13 @@ function renderSheet(iso, grouped) {
 
 function refresh() {
   const grouped = groupedMeetings();
-  monthLabel.textContent = monthTitle();
-  renderGrid(grouped, todayISO());
+  const today = todayISO();
+  monthLabel.textContent = periodTitle();
+  weekdays.hidden = view !== 'month';
+  grid.className = view === 'week' ? 'cal-grid week-view' : view === 'agenda' ? 'cal-grid agenda-view' : 'cal-grid';
+  if (view === 'week') renderWeek(grouped, today);
+  else if (view === 'agenda') renderAgenda(grouped);
+  else renderGrid(grouped, today);
   const prefix = `${year}-${String(month + 1).padStart(2, '0')}`;
   const total = store.meetings.filter(meeting => meeting.date.startsWith(prefix)).length;
   countLabel.textContent = `${total} meeting bulan ini`;
@@ -131,10 +185,18 @@ function closeSheet() {
   lastFocused = null;
 }
 
-function shiftMonth(delta) {
-  const date = new Date(year, month + delta, 1);
-  year = date.getFullYear();
-  month = date.getMonth();
+function shiftPeriod(delta) {
+  if (view === 'week') {
+    const date = new Date(`${selected ?? todayISO()}T00:00:00`);
+    date.setDate(date.getDate() + delta * 7);
+    selected = toISO(date);
+    year = date.getFullYear();
+    month = date.getMonth();
+  } else {
+    const date = new Date(year, month + delta, 1);
+    year = date.getFullYear();
+    month = date.getMonth();
+  }
   refresh();
 }
 
@@ -142,6 +204,7 @@ function goToday() {
   const now = new Date();
   year = now.getFullYear();
   month = now.getMonth();
+  selected = todayISO();
   refresh();
 }
 
@@ -159,20 +222,39 @@ export async function initCalendar(handlers = {}) {
   addLabel = $('calAddLabel');
   countLabel = $('calCount');
   monthLabel = $('calMonth');
+  weekdays = $('calWeekdays');
 
   const now = new Date();
   year = now.getFullYear();
   month = now.getMonth();
   refresh();
 
-  $('calPrev').addEventListener('click', () => shiftMonth(-1));
-  $('calNext').addEventListener('click', () => shiftMonth(1));
+  for (const button of document.querySelectorAll('.cal-view-btn')) {
+    button.addEventListener('click', () => {
+      view = button.dataset.view;
+      for (const other of document.querySelectorAll('.cal-view-btn')) {
+        const active = other === button;
+        other.classList.toggle('active', active);
+        other.setAttribute('aria-pressed', String(active));
+      }
+      refresh();
+    });
+  }
+
+  $('calPrev').addEventListener('click', () => shiftPeriod(-1));
+  $('calNext').addEventListener('click', () => shiftPeriod(1));
   $('calToday').addEventListener('click', goToday);
   $('calToday').textContent = String(now.getDate());
 
   grid.addEventListener('click', event => {
-    const cell = event.target.closest('.cal-day');
-    if (cell) selectDate(cell.dataset.date);
+    const eventButton = event.target.closest('[data-event]');
+    if (eventButton) {
+      const meeting = store.meetings.find(item => item.id === Number(eventButton.dataset.event));
+      if (meeting) onEdit(meeting);
+      return;
+    }
+    const cell = event.target.closest('.cal-day, .cal-week-day, .agenda-row');
+    if (cell?.dataset.date) selectDate(cell.dataset.date);
   });
 
   eventList.addEventListener('click', event => {

@@ -21,6 +21,18 @@ export function dayName(date) {
     .format(new Date(`${date}T00:00:00`));
 }
 
+export function relativeDay(date) {
+  if (!date) return '';
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const target = new Date(`${date}T00:00:00`);
+  const days = Math.round((target - today) / 86_400_000);
+  if (days === 0) return 'Hari ini';
+  if (days === 1) return 'Besok';
+  if (days === -1) return 'Kemarin';
+  return '';
+}
+
 export function formatDate(date) {
   if (!date) return '—';
   return new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
