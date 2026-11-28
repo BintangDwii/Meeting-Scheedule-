@@ -20,9 +20,9 @@ export function initTabs(onChange) {
     button.addEventListener('click', () => {
       const name = button.dataset.tab;
       for (const other of buttons) other.classList.toggle('active', other === button);
-      document.getElementById('tab-meetings').hidden = name !== 'meetings';
-      document.getElementById('tab-inventory').hidden = name !== 'inventory';
-      document.getElementById('tab-activities').hidden = name !== 'activities';
+      for (const panel of document.querySelectorAll('.tab-panel')) {
+        panel.hidden = panel.id !== `tab-${name}`;
+      }
       closeSidebar();
       onChange(name);
     });

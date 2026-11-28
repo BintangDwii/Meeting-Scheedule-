@@ -8,19 +8,22 @@ function closeModal() {
   backdrop.classList.remove('open');
 }
 
-function openModal() {
+export function openMeetingModal(prefill = {}) {
   form.reset();
   const now = new Date();
   const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
   document.getElementById('date').value = localDate.toISOString().slice(0, 10);
   document.getElementById('time').value = '09:00';
+  for (const field of FIELDS) {
+    if (prefill[field]) document.getElementById(field).value = prefill[field];
+  }
   backdrop.classList.add('open');
   document.getElementById('agenda').focus();
 }
 
 export function initModal(handler) {
   onSubmit = handler;
-  document.getElementById('addBtn').addEventListener('click', openModal);
+  document.getElementById('addBtn').addEventListener('click', () => openMeetingModal());
   document.getElementById('cancelBtn').addEventListener('click', closeModal);
   backdrop.addEventListener('click', event => {
     if (event.target === backdrop) closeModal();

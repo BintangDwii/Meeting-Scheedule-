@@ -2,7 +2,8 @@ import { showToast } from './toast.js';
 import { store } from './store.js';
 import { renderTable, initTable } from './ui/table.js';
 import { renderStats } from './ui/stats.js';
-import { initModal } from './ui/modal.js';
+import { initModal, openMeetingModal } from './ui/modal.js';
+import { initCalendar } from './calendar/index.js';
 import { toCsv } from './utils.js';
 import { initTabs, initSidebar } from './tabs.js';
 import { initInventory } from './inventory/index.js';
@@ -10,6 +11,7 @@ import { initActivities } from './activities/index.js';
 import { exportMeetingsOds, exportMeetingsPdf } from './export/index.js';
 
 const $ = id => document.getElementById(id);
+let refreshCalendar = () => {};
 
 function renderAll() {
   const visible = store.visible();
@@ -22,6 +24,7 @@ async function handleUpdate(id, field, value) {
     await store.update(id, { [field]: value });
     if (field === 'status') renderStats(store.meetings);
     if (field === 'agenda' || field === 'notes') renderAll();
+    refreshCalendar();
   } catch (error) {
     showToast(error.message, true);
     renderAll();
@@ -33,6 +36,7 @@ async function handleDelete(id) {
   try {
     await store.remove(id);
     renderAll();
+    refreshCalendar();
     showToast('Meeting dihapus');
   } catch (error) {
     showToast(error.message, true);
@@ -42,6 +46,7 @@ async function handleDelete(id) {
 async function handleCreate(data) {
   await store.create(data);
   renderAll();
+  refreshCalendar();
   showToast('Meeting berhasil ditambahkan');
 }
 
@@ -84,7 +89,14 @@ async function bootstrap() {
 
   let inventoryReady = false;
   let activitiesReady = false;
+  let calendarReady = false;
   initTabs(async name => {
+    if (name === 'calendar' && !calendarReady) {
+      const calendar = await initCalendar({ onAdd: date => openMeetingModal({ date }) });
+      refreshCalendar = calendar.refresh;
+      calendarReady = true;
+    }
+    if (name === 'calendar') refreshCalendar();
     if (name === 'inventory' && !inventoryReady) {
       inventoryReady = await initInventory();
     }

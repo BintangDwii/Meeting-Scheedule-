@@ -176,6 +176,49 @@ td .notes { min-width:160px; }
 .act-table tbody td { vertical-align:top; }
 .act-table .cell-trigger { white-space:normal; overflow:visible; text-overflow:clip; line-height:1.5; }
 .act-table td .act-date { min-width:120px; }
+.calendar-head { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:18px; }
+.cal-nav { display:flex; align-items:center; gap:8px; }
+.cal-nav-btn { padding:8px 12px; font-size:17px; line-height:1; }
+.cal-month { min-width:130px; text-align:center; font-size:14px; font-weight:750; letter-spacing:1.2px; text-transform:uppercase; }
+.cal-panel { padding:14px; }
+.cal-weekdays { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; margin-bottom:8px; }
+.cal-weekdays span { text-align:center; color:var(--muted); font-size:10px; font-weight:750; letter-spacing:.7px; }
+.cal-weekdays span:first-child, .cal-weekdays span:last-child { color:var(--red); }
+.cal-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
+.cal-day {
+  min-height:88px; padding:8px; display:flex; flex-direction:column; align-items:stretch; gap:4px;
+  text-align:left; background:var(--surface); border:1px solid var(--line); border-radius:10px;
+  color:var(--text); font:inherit; font-size:12px;
+}
+.cal-day:hover { transform:none; background:#fafbff; border-color:#b9c7ff; }
+.cal-day.outside { opacity:.45; }
+.cal-day.selected { border-color:var(--accent); background:var(--accent-soft); box-shadow:0 0 0 2px var(--accent-soft); }
+.cal-day.today .cal-day-num { color:var(--accent); font-weight:750; }
+.cal-day-num { font-size:12px; font-weight:650; }
+.cal-day.outside .cal-day-num { color:var(--muted); }
+.cal-day-events { display:flex; flex-direction:column; gap:3px; min-width:0; }
+.cal-event {
+  display:block; max-width:100%; padding:3px 5px; border-radius:5px;
+  font-size:10px; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.cal-more { color:var(--muted); font-size:10px; }
+.day-sheet-backdrop { display:none; position:fixed; inset:0; z-index:4; padding:18px; align-items:center; justify-content:center; background:rgba(18,27,48,.38); }
+.day-sheet-backdrop.open { display:flex; }
+.day-sheet {
+  width:min(560px,100%); max-height:min(82vh,720px); display:flex; flex-direction:column;
+  background:var(--surface); border:1px solid var(--line); border-radius:17px;
+  box-shadow:0 25px 70px rgba(15,25,50,.2); overflow:hidden;
+}
+.day-sheet-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:18px 20px; border-bottom:1px solid var(--line); }
+.day-sheet-head h3 { margin:0; font-size:19px; letter-spacing:-.5px; }
+.day-sheet-head p { margin:4px 0 0; color:var(--muted); font-size:12px; }
+.day-sheet-body { flex:1; overflow-y:auto; padding:16px 20px; display:flex; flex-direction:column; gap:10px; }
+.day-sheet-foot { padding:14px 20px; border-top:1px solid var(--line); }
+.day-sheet-foot .btn-primary { width:100%; }
+.day-event-card { padding:11px 13px; border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:10px; background:#fbfcfe; }
+.day-event-title { font-size:13px; font-weight:700; }
+.day-event-meta { margin-top:5px; color:var(--muted); font-size:11px; }
+.day-event-status { display:inline-block; margin-left:6px; padding:2px 6px; border-radius:5px; font-size:10px; font-weight:700; }
 @media(max-width:760px) {
   .app { margin-left:0; padding:70px 13px 35px; }
   .sidebar { width:250px; transform:translateX(-100%); transition:transform .2s ease; }
@@ -188,4 +231,14 @@ td .notes { min-width:160px; }
   .form-grid { grid-template-columns:1fr; } .field.full { grid-column:auto; }
   .inventory-head { align-items:flex-start; flex-direction:column; }
   .inventory-grid { grid-template-columns:1fr; padding:12px; }
+  .calendar-head { align-items:flex-start; flex-direction:column; }
+  .cal-nav { width:100%; }
+  .cal-month { flex:1; }
+  .cal-panel { padding:8px; }
+  .cal-grid, .cal-weekdays { gap:3px; }
+  .cal-day { min-height:66px; padding:5px; border-radius:8px; }
+  .cal-day-num { font-size:11px; }
+  .cal-event { font-size:9px; padding:2px 3px; }
+  .day-sheet-backdrop { padding:0; align-items:flex-end; }
+  .day-sheet { width:100%; max-height:88vh; border-radius:17px 17px 0 0; border-bottom:0; }
 }
