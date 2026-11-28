@@ -2,7 +2,7 @@ import { showToast } from '../toast.js';
 import { debounce, escapeHtml } from '../utils.js';
 import { withLoading } from '../ui/loading.js';
 import { inventoryStore } from './store.js';
-import { renderTables, renderSummary, initInventoryTableEvents } from './render.js';
+import { renderTables, renderSummary, renderTrend, initInventoryTableEvents } from './render.js';
 import { initInventoryModal } from './modal.js';
 import { exportInventoryOds, exportInventoryPdf } from '../export/index.js';
 
@@ -66,6 +66,7 @@ function render() {
   const visible = inventoryStore.visible(currentQuery(), currentItem());
   renderTables(visible, inventoryStore.items, inventoryStore.entries.length);
   renderSummary(inventoryStore.entries, inventoryStore.items);
+  renderTrend(inventoryStore.entries);
 
   const empty = document.getElementById('invEmpty');
   if (!empty.hidden) {

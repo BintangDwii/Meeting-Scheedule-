@@ -1,6 +1,7 @@
 import { escapeHtml } from '../utils.js';
 
 const SAVE_DELAY = 300;
+const LOW_STOCK_LIMIT = 20;
 const pending = new Map();
 
 export function formatKg(value) {
@@ -10,7 +11,7 @@ export function formatKg(value) {
 
 function sisaClass(value) {
   if (value < 0) return 'negative';
-  if (value <= 20) return 'low';
+  if (value <= LOW_STOCK_LIMIT) return 'low';
   return '';
 }
 
@@ -82,6 +83,34 @@ export function renderTables(visible, items, total) {
   }
 }
 
+export function renderTrend(entries) {
+  const totals = new Map();
+  for (const entry of entries) {
+    totals.set(entry.date, (totals.get(entry.date) ?? 0) + (Number(entry.sisa_kg) || 0));
+  }
+  const rows = [...totals].sort(([a], [b]) => a.localeCompare(b));
+  const container = document.getElementById('invTrend');
+  const badge = document.getElementById('invLowBadge');
+
+  if (!rows.length) {
+    container.innerHTML = '<p class="empty">Belum ada data stok untuk periode ini.</p>';
+    badge.textContent = '0 hari menipis';
+    return;
+  }
+
+  const max = Math.max(...rows.map(([, value]) => value), 1);
+  const lowDates = new Set(entries
+    .filter(entry => Number(entry.sisa_kg) <= LOW_STOCK_LIMIT)
+    .map(entry => entry.date));
+  const lowDays = rows.filter(([date]) => lowDates.has(date)).length;
+  container.innerHTML = rows.map(([date, value]) => `
+    <div class="trend-col" title="${escapeHtml(date)}: ${formatKg(value)}">
+      <div class="trend-bar${lowDates.has(date) ? ' low' : ''}" style="height:${Math.max(6, Math.round(value / max * 100))}%"></div>
+      <span class="trend-label">${escapeHtml(date.slice(5))}</span>
+    </div>`).join('');
+  badge.textContent = `${lowDays} hari menipis`;
+}
+
 export function renderSummary(entries, items) {
   const latest = new Map();
   for (const entry of entries) {
@@ -103,7 +132,10 @@ export function renderSummary(entries, items) {
   document.getElementById('invRestockCount').textContent = formatKg(
     entries.reduce((sum, entry) => sum + Number(entry.restock_kg), 0)
   );
-  document.getElementById('invAlertCount').textContent = entries.filter(entry => entry.alert).length;
+  const lowCount = [...latest.values()].filter(entry => Number(entry.sisa_kg) <= LOW_STOCK_LIMIT).length;
+  const flagged = entries.filter(entry => entry.alert).length;
+  document.getElementById('invAlertCount').textContent = lowCount;
+  document.getElementById('invAlertNote').textContent = `${flagged} info supplier · batas ${LOW_STOCK_LIMIT} kg`;
 }
 
 export function initInventoryTableEvents(handlers) {

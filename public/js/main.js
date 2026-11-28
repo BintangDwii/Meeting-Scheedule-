@@ -79,10 +79,15 @@ async function handleDelete(id) {
 }
 
 async function handleCreate(data) {
-  await store.create(data);
+  if (data.id) {
+    await store.update(data.id, data);
+    showToast('Meeting diperbarui');
+  } else {
+    await store.create(data);
+    showToast('Meeting berhasil ditambahkan');
+  }
   renderAll();
   refreshCalendar();
-  showToast('Meeting berhasil ditambahkan');
 }
 
 function handleExport() {
@@ -175,7 +180,12 @@ async function bootstrap() {
   initTabs(async name => {
     activeTab = name;
     if (name === 'calendar' && !calendarReady) {
-      const calendar = await initCalendar({ onAdd: date => openMeetingModal({ date }) });
+      const calendar = await initCalendar({
+        onAdd: date => openMeetingModal({ date }),
+        onEdit: meeting => openMeetingModal(meeting),
+        onDelete: handleDelete,
+        onStatus: (id, status) => handleUpdate(id, 'status', status),
+      });
       refreshCalendar = calendar.refresh;
       calendarReady = true;
     }

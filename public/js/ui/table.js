@@ -17,18 +17,18 @@ export function renderTable(visible, total) {
 
   document.getElementById('meetingRows').innerHTML = visible.map((meeting, index) => `
     <tr data-id="${meeting.id}">
-      <td>${String(index + 1).padStart(2, '0')}</td>
-      <td><input class="date" type="date" data-field="date" value="${escapeHtml(meeting.date)}" aria-label="Tanggal"></td>
-      <td style="color:var(--muted);white-space:nowrap">${escapeHtml(dayName(meeting.date))}</td>
-      <td><input type="time" data-field="time" value="${escapeHtml(meeting.time)}" aria-label="Jam"></td>
-      <td><button type="button" class="cell-trigger agenda-trigger ${meeting.agenda ? '' : 'empty'}" data-editor="agenda" data-value="${escapeHtml(meeting.agenda)}" title="Klik untuk mengedit teks lengkap">${meeting.agenda ? escapeHtml(meeting.agenda) : '—'}</button></td>
-      <td><input class="people" data-field="people" value="${escapeHtml(meeting.people)}" aria-label="Peserta"></td>
-      <td><input class="place" data-field="place" value="${escapeHtml(meeting.place)}" aria-label="Lokasi"></td>
-      <td><select class="status ${statusClass(meeting.status)}" data-field="status" aria-label="Status">
+      <td data-label="No.">${String(index + 1).padStart(2, '0')}</td>
+      <td data-label="Tanggal"><input class="date" type="date" data-field="date" value="${escapeHtml(meeting.date)}" aria-label="Tanggal"></td>
+      <td data-label="Hari" style="color:var(--muted);white-space:nowrap">${escapeHtml(dayName(meeting.date))}</td>
+      <td data-label="Jam"><input type="time" data-field="time" value="${escapeHtml(meeting.time)}" aria-label="Jam"></td>
+      <td data-label="Agenda"><button type="button" class="cell-trigger agenda-trigger ${meeting.agenda ? '' : 'empty'}" data-editor="agenda" data-value="${escapeHtml(meeting.agenda)}" title="Klik untuk mengedit teks lengkap">${meeting.agenda ? escapeHtml(meeting.agenda) : '—'}</button></td>
+      <td data-label="Peserta"><input class="people" data-field="people" value="${escapeHtml(meeting.people)}" aria-label="Peserta"></td>
+      <td data-label="Lokasi"><input class="place" data-field="place" value="${escapeHtml(meeting.place)}" aria-label="Lokasi"></td>
+      <td data-label="Status"><select class="status ${statusClass(meeting.status)}" data-field="status" aria-label="Status">
         ${STATUSES.map(status => `<option ${meeting.status === status ? 'selected' : ''}>${status}</option>`).join('')}
       </select></td>
-      <td><button type="button" class="cell-trigger ${meeting.notes ? '' : 'empty'}" data-editor="notes" data-value="${escapeHtml(meeting.notes)}" title="Klik untuk mengedit teks lengkap">${meeting.notes ? escapeHtml(meeting.notes) : '—'}</button></td>
-      <td><div class="row-actions"><button class="icon-btn" data-delete="${meeting.id}" title="Hapus meeting" aria-label="Hapus">✕</button></div></td>
+      <td data-label="Catatan"><button type="button" class="cell-trigger ${meeting.notes ? '' : 'empty'}" data-editor="notes" data-value="${escapeHtml(meeting.notes)}" title="Klik untuk mengedit teks lengkap">${meeting.notes ? escapeHtml(meeting.notes) : '—'}</button></td>
+      <td data-label="Aksi"><div class="row-actions"><button class="icon-btn" data-delete="${meeting.id}" title="Hapus meeting" aria-label="Hapus">✕</button></div></td>
     </tr>`).join('');
   document.getElementById('emptyState').hidden = visible.length !== 0;
   document.getElementById('rowCount').textContent = `${visible.length} dari ${total} data`;

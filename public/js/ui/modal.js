@@ -4,9 +4,11 @@ import { showToast } from '../toast.js';
 const backdrop = document.getElementById('modalBackdrop');
 const form = document.getElementById('meetingForm');
 const errorBox = document.getElementById('meetingFormError');
+const formTitle = document.getElementById('meetingFormTitle');
 const submitButton = form.querySelector('[type="submit"]');
 let onSubmit = async () => {};
 let lastFocused = null;
+let editingId = null;
 
 function closeModal() {
   backdrop.classList.remove('open');
@@ -16,6 +18,9 @@ function closeModal() {
 
 export function openMeetingModal(prefill = {}) {
   lastFocused = document.activeElement;
+  editingId = prefill.id ? Number(prefill.id) : null;
+  formTitle.textContent = editingId ? 'Edit Meeting' : 'Tambah Meeting';
+  submitButton.textContent = editingId ? 'Simpan Perubahan' : 'Simpan Meeting';
   form.reset();
   errorBox.hidden = true;
   const now = new Date();
@@ -46,6 +51,7 @@ export function initModal(handler) {
     for (const field of FIELDS) {
       data[field] = document.getElementById(field).value.trim();
     }
+    if (editingId) data.id = editingId;
     errorBox.hidden = true;
     submitButton.disabled = true;
     try {

@@ -1,5 +1,5 @@
 import { store } from '../store.js';
-import { dayName, escapeHtml, statusClass } from '../utils.js';
+import { dayName, escapeHtml, statusClass, STATUSES } from '../utils.js';
 
 const $ = id => document.getElementById(id);
 
@@ -46,6 +46,9 @@ let addLabel;
 let countLabel;
 let monthLabel;
 let onAdd = () => {};
+let onEdit = () => {};
+let onDelete = () => {};
+let onStatus = () => {};
 let lastFocused = null;
 
 function renderGrid(grouped, today) {
@@ -64,7 +67,7 @@ function renderGrid(grouped, today) {
     if (outside) classes.push('outside');
     if (iso === selected) classes.push('selected');
     if (iso === today) classes.push('today');
-    cells.push(`<button type="button" class="${classes.join(' ')}" data-date="${iso}" aria-label="${iso}${items.length ? `, ${items.length} meeting` : ''}">
+    cells.push(`<button type="button" class="${classes.join(' ')}" data-date="${iso}" aria-label="${iso}${items.length ? `, ${items.length} meeting` : ''}"${iso === today ? ' aria-current="date"' : ''}>
       <span class="cal-day-num">${date.getDate()}</span>
       <span class="cal-day-events">${chips}${more}</span>
     </button>`);
@@ -84,9 +87,19 @@ function renderSheet(iso, grouped) {
   }
   eventList.innerHTML = items.map(meeting => {
     const meta = [meeting.time, meeting.people, meeting.place].filter(Boolean).map(escapeHtml).join(' · ');
+    const options = STATUSES.map(status =>
+      `<option ${meeting.status === status ? 'selected' : ''}>${status}</option>`
+    ).join('');
     return `<article class="day-event-card">
-      <div class="day-event-title">${escapeHtml(meeting.agenda)}<span class="day-event-status ${statusClass(meeting.status)}">${escapeHtml(meeting.status)}</span></div>
+      <div class="day-event-head">
+        <div class="day-event-title">${escapeHtml(meeting.agenda)}</div>
+        <div class="day-event-actions">
+          <button type="button" class="icon-btn" data-edit="${meeting.id}" title="Edit meeting" aria-label="Edit meeting">✎</button>
+          <button type="button" class="icon-btn" data-delete="${meeting.id}" title="Hapus meeting" aria-label="Hapus meeting">✕</button>
+        </div>
+      </div>
       <div class="day-event-meta">${meta}</div>
+      <select class="day-event-status ${statusClass(meeting.status)}" data-status="${meeting.id}" aria-label="Status meeting">${options}</select>
     </article>`;
   }).join('');
 }
@@ -125,8 +138,18 @@ function shiftMonth(delta) {
   refresh();
 }
 
+function goToday() {
+  const now = new Date();
+  year = now.getFullYear();
+  month = now.getMonth();
+  refresh();
+}
+
 export async function initCalendar(handlers = {}) {
   onAdd = handlers.onAdd ?? onAdd;
+  onEdit = handlers.onEdit ?? onEdit;
+  onDelete = handlers.onDelete ?? onDelete;
+  onStatus = handlers.onStatus ?? onStatus;
   grid = $('calGrid');
   backdrop = $('daySheetBackdrop');
   closeButton = $('daySheetClose');
@@ -144,12 +167,28 @@ export async function initCalendar(handlers = {}) {
 
   $('calPrev').addEventListener('click', () => shiftMonth(-1));
   $('calNext').addEventListener('click', () => shiftMonth(1));
-  $('calToday').addEventListener('click', () => selectDate(todayISO()));
+  $('calToday').addEventListener('click', goToday);
   $('calToday').textContent = String(now.getDate());
 
   grid.addEventListener('click', event => {
     const cell = event.target.closest('.cal-day');
     if (cell) selectDate(cell.dataset.date);
+  });
+
+  eventList.addEventListener('click', event => {
+    const edit = event.target.closest('[data-edit]');
+    if (edit) {
+      const meeting = store.meetings.find(item => item.id === Number(edit.dataset.edit));
+      if (meeting) onEdit(meeting);
+      return;
+    }
+    const remove = event.target.closest('[data-delete]');
+    if (remove) onDelete(Number(remove.dataset.delete));
+  });
+
+  eventList.addEventListener('change', event => {
+    const select = event.target.closest('[data-status]');
+    if (select) onStatus(Number(select.dataset.status), select.value);
   });
 
   closeButton.addEventListener('click', closeSheet);

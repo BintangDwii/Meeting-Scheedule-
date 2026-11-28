@@ -124,7 +124,7 @@
           <button class="btn-light cal-nav-btn" id="calPrev" type="button" aria-label="Bulan sebelumnya">‹</button>
           <span class="cal-month" id="calMonth"></span>
           <button class="btn-light cal-nav-btn" id="calNext" type="button" aria-label="Bulan berikutnya">›</button>
-          <button class="btn-light" id="calToday" type="button"></button>
+          <button class="btn-light" id="calToday" type="button" aria-label="Kembali ke bulan ini" title="Kembali ke bulan ini"></button>
         </div>
       </div>
 
@@ -155,7 +155,18 @@
         <div class="stat"><div class="stat-label">DAGING · SISA TERAKHIR</div><div class="stat-value" id="invDagingSisa">—</div><div class="stat-note" id="invDagingNote">Belum ada data</div></div>
         <div class="stat"><div class="stat-label">BERAS · SISA TERAKHIR</div><div class="stat-value" id="invBerasSisa">—</div><div class="stat-note" id="invBerasNote">Belum ada data</div></div>
         <div class="stat"><div class="stat-label">TOTAL RESTOCK BULAN INI</div><div class="stat-value" id="invRestockCount">0 kg</div><div class="stat-note">Dari seluruh item</div></div>
-        <div class="stat"><div class="stat-label">INFO SUPPLIER</div><div class="stat-value" id="invAlertCount">0</div><div class="stat-note">Entri perlu diperhatikan</div></div>
+        <div class="stat"><div class="stat-label">STOK MENIPIS</div><div class="stat-value" id="invAlertCount">0</div><div class="stat-note" id="invAlertNote">Batas 20 kg</div></div>
+      </section>
+
+      <section class="panel trend-panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Tren Total Sisa Stok</div>
+            <div class="panel-desc">Akumulasi sisa seluruh item tiap tanggal. Batang oranye menandakan stok menipis.</div>
+          </div>
+          <span class="trend-badge" id="invLowBadge">0 hari menipis</span>
+        </div>
+        <div class="trend-body" id="invTrend"></div>
       </section>
 
       <section class="panel">
@@ -192,6 +203,13 @@
           <button class="btn-light" id="actAllMonths" type="button">Semua bulan</button>
         </div>
       </div>
+
+      <section class="stats act-stats">
+        <div class="stat"><div class="stat-label">TOTAL KEGIATAN</div><div class="stat-value" id="actTotalCount">0</div><div class="stat-note" id="actTotalNote">Bulan ini</div></div>
+        <div class="stat"><div class="stat-label">HARI AKTIF</div><div class="stat-value" id="actDaysCount">0</div><div class="stat-note">Tanggal berisi kegiatan</div></div>
+        <div class="stat"><div class="stat-label">RATA-RATA / HARI</div><div class="stat-value" id="actAverageCount">0</div><div class="stat-note">Kegiatan per hari aktif</div></div>
+        <div class="stat"><div class="stat-label">KEGIATAN TERAKHIR</div><div class="stat-value stat-date" id="actLatestDate">—</div><div class="stat-note" id="actLatestNote">Belum ada data</div></div>
+      </section>
 
       <section class="panel">
         <div class="panel-head">
@@ -240,7 +258,7 @@
 
   <div class="modal-backdrop" id="modalBackdrop">
     <form class="modal" id="meetingForm">
-      <h2>Tambah Meeting</h2>
+      <h2 id="meetingFormTitle">Tambah Meeting</h2>
       <p>Isi detail jadwal meeting baru.</p>
       <div class="form-grid">
         <div class="field"><label for="date">Tanggal</label><input id="date" type="date" required></div>
@@ -254,7 +272,7 @@
       <p class="form-error" id="meetingFormError" hidden></p>
       <div class="modal-actions">
         <button type="button" class="btn-light" id="cancelBtn">Batal</button>
-        <button type="submit" class="btn-primary">Simpan Meeting</button>
+        <button type="submit" class="btn-primary" id="meetingSubmitBtn">Simpan Meeting</button>
       </div>
     </form>
   </div>

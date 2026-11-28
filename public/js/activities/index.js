@@ -2,7 +2,7 @@ import { showToast } from '../toast.js';
 import { debounce } from '../utils.js';
 import { withLoading } from '../ui/loading.js';
 import { activitiesStore } from './store.js';
-import { renderTable, initTableEvents } from './render.js';
+import { renderTable, initTableEvents, renderSummaryStats } from './render.js';
 import { initActivitiesModal } from './modal.js';
 import {
   exportActivitiesCsv, exportActivitiesOds, exportActivitiesPdf,
@@ -51,6 +51,7 @@ function shiftMonth(delta) {
 function render() {
   const visible = activitiesStore.visible(currentQuery());
   renderTable(visible, activitiesStore.activities.length);
+  renderSummaryStats(activitiesStore.activities, activeMonth ? 'Bulan ini' : 'Semua bulan');
 
   const empty = document.getElementById('actEmpty');
   if (!empty.hidden) {

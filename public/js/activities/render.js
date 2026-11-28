@@ -22,10 +22,10 @@ export function renderTable(visible, total) {
 
   document.getElementById('activityRows').innerHTML = visible.map(activity => `
     <tr data-id="${activity.id}">
-      <td><input class="act-date" type="date" data-field="date" value="${escapeHtml(activity.date)}" aria-label="Tanggal"></td>
-      <td>${triggerHtml(activity, 'title', 'agenda-trigger')}</td>
-      <td>${triggerHtml(activity, 'description')}</td>
-      <td><div class="row-actions"><button class="icon-btn" data-delete="${activity.id}" title="Hapus kegiatan" aria-label="Hapus">✕</button></div></td>
+      <td data-label="Tanggal"><input class="act-date" type="date" data-field="date" value="${escapeHtml(activity.date)}" aria-label="Tanggal"></td>
+      <td data-label="Kegiatan">${triggerHtml(activity, 'title', 'agenda-trigger')}</td>
+      <td data-label="Keterangan">${triggerHtml(activity, 'description')}</td>
+      <td data-label="Aksi"><div class="row-actions"><button class="icon-btn" data-delete="${activity.id}" title="Hapus kegiatan" aria-label="Hapus">✕</button></div></td>
     </tr>`).join('');
   document.getElementById('actEmpty').hidden = visible.length !== 0;
   document.getElementById('actRowCount').textContent = `${visible.length} dari ${total} data`;
@@ -34,6 +34,22 @@ export function renderTable(visible, total) {
     const [id, field] = focusKey.split(':');
     document.querySelector(`tr[data-id="${id}"] [data-field="${field}"]`)?.focus();
   }
+}
+
+export function renderSummaryStats(entries, period) {
+  const dates = new Set(entries.map(activity => activity.date));
+  const days = dates.size;
+  const latest = entries.reduce((best, activity) =>
+    !best || activity.date > best.date ? activity : best, null);
+
+  document.getElementById('actTotalCount').textContent = entries.length;
+  document.getElementById('actTotalNote').textContent = period;
+  document.getElementById('actDaysCount').textContent = days;
+  document.getElementById('actAverageCount').textContent = days ? (entries.length / days).toFixed(1) : '0';
+  document.getElementById('actLatestDate').textContent = latest
+    ? new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(new Date(`${latest.date}T00:00:00`))
+    : '—';
+  document.getElementById('actLatestNote').textContent = latest ? `${latest.title} · ${latest.date}` : 'Belum ada data';
 }
 
 export function initTableEvents(handlers) {
