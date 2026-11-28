@@ -2,6 +2,8 @@ import { activitiesApi } from '../api.js';
 
 export const activitiesStore = {
   activities: [],
+  sortField: 'date',
+  sortDir: 'asc',
 
   async load(month) {
     this.activities = await activitiesApi.list(month);
@@ -10,9 +12,15 @@ export const activitiesStore = {
 
   visible(query) {
     const term = query.trim().toLowerCase();
-    return this.activities.filter(activity =>
-      !term || [activity.title, activity.description, activity.date].join(' ').toLowerCase().includes(term)
-    );
+    const field = this.sortField;
+    const direction = this.sortDir === 'desc' ? -1 : 1;
+    return this.activities
+      .filter(activity =>
+        !term || [activity.title, activity.description, activity.date].join(' ').toLowerCase().includes(term)
+      )
+      .sort((a, b) =>
+        String(a[field] ?? '').localeCompare(String(b[field] ?? ''), 'id') * direction || a.id - b.id
+      );
   },
 
   async create(data) {

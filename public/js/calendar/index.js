@@ -46,6 +46,7 @@ let addLabel;
 let countLabel;
 let monthLabel;
 let onAdd = () => {};
+let lastFocused = null;
 
 function renderGrid(grouped, today) {
   const start = new Date(year, month, 1).getDay();
@@ -101,6 +102,7 @@ function refresh() {
 }
 
 function selectDate(iso) {
+  if (!backdrop.classList.contains('open')) lastFocused = document.activeElement;
   selected = iso;
   const [selectedYear, selectedMonth] = iso.split('-').map(Number);
   year = selectedYear;
@@ -112,6 +114,8 @@ function selectDate(iso) {
 
 function closeSheet() {
   backdrop.classList.remove('open');
+  if (lastFocused?.isConnected) lastFocused.focus();
+  lastFocused = null;
 }
 
 function shiftMonth(delta) {

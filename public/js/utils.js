@@ -1,6 +1,14 @@
 export const STATUSES = ['Planned', 'Completed', 'Rescheduled', 'Cancelled'];
 export const FIELDS = ['date', 'time', 'agenda', 'people', 'place', 'status', 'notes'];
 
+export function debounce(fn, delay = 180) {
+  let timer;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), delay);
+  };
+}
+
 export function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, character => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',

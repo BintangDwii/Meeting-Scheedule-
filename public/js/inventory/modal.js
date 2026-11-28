@@ -1,16 +1,23 @@
 import { escapeHtml } from '../utils.js';
+import { showToast } from '../toast.js';
 
 const backdrop = document.getElementById('invModalBackdrop');
 const form = document.getElementById('invForm');
+const errorBox = document.getElementById('invFormError');
+const submitButton = form.querySelector('[type="submit"]');
 let onSubmit = async () => {};
-let submitting = false;
+let lastFocused = null;
 
 function closeModal() {
   backdrop.classList.remove('open');
+  if (lastFocused?.isConnected) lastFocused.focus();
+  lastFocused = null;
 }
 
 function openModal() {
+  lastFocused = document.activeElement;
   form.reset();
+  errorBox.hidden = true;
   const now = new Date();
   const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
   document.getElementById('invDate').value = localDate.toISOString().slice(0, 10);
@@ -37,8 +44,7 @@ export function initInventoryModal(items, handler) {
   });
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (submitting) return;
-    submitting = true;
+    if (submitButton.disabled) return;
     const data = {
       date: document.getElementById('invDate').value,
       item_id: Number(document.getElementById('invItem').value),
@@ -49,12 +55,17 @@ export function initInventoryModal(items, handler) {
       note: document.getElementById('invNote').value.trim(),
       alert: document.getElementById('invAlert').checked ? 1 : 0,
     };
-    let saved = false;
+    errorBox.hidden = true;
+    submitButton.disabled = true;
     try {
-      saved = await onSubmit(data).then(() => true, () => false);
+      await onSubmit(data);
+      closeModal();
+    } catch (error) {
+      errorBox.textContent = error.message;
+      errorBox.hidden = false;
+      showToast(error.message, true);
     } finally {
-      submitting = false;
+      submitButton.disabled = false;
     }
-    if (saved) closeModal();
   });
 }

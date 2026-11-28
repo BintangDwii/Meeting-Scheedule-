@@ -1,15 +1,23 @@
 import { FIELDS } from '../utils.js';
+import { showToast } from '../toast.js';
 
 const backdrop = document.getElementById('modalBackdrop');
 const form = document.getElementById('meetingForm');
+const errorBox = document.getElementById('meetingFormError');
+const submitButton = form.querySelector('[type="submit"]');
 let onSubmit = async () => {};
+let lastFocused = null;
 
 function closeModal() {
   backdrop.classList.remove('open');
+  if (lastFocused?.isConnected) lastFocused.focus();
+  lastFocused = null;
 }
 
 export function openMeetingModal(prefill = {}) {
+  lastFocused = document.activeElement;
   form.reset();
+  errorBox.hidden = true;
   const now = new Date();
   const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
   document.getElementById('date').value = localDate.toISOString().slice(0, 10);
@@ -33,11 +41,22 @@ export function initModal(handler) {
   });
   form.addEventListener('submit', async event => {
     event.preventDefault();
+    if (submitButton.disabled) return;
     const data = {};
     for (const field of FIELDS) {
       data[field] = document.getElementById(field).value.trim();
     }
-    const saved = await onSubmit(data).then(() => true, () => false);
-    if (saved) closeModal();
+    errorBox.hidden = true;
+    submitButton.disabled = true;
+    try {
+      await onSubmit(data);
+      closeModal();
+    } catch (error) {
+      errorBox.textContent = error.message;
+      errorBox.hidden = false;
+      showToast(error.message, true);
+    } finally {
+      submitButton.disabled = false;
+    }
   });
 }

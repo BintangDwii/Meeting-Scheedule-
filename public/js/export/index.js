@@ -18,15 +18,15 @@ function download(blob, filename) {
   URL.revokeObjectURL(url);
 }
 
-function meetingRows() {
-  return store.meetings.map((meeting, index) => [
+function meetingRows(rows = store.visible()) {
+  return rows.map((meeting, index) => [
     String(index + 1).padStart(2, '0'), meeting.date, dayName(meeting.date), meeting.time,
     meeting.agenda, meeting.people, meeting.place, meeting.status, meeting.notes,
   ]);
 }
 
-function inventoryRows(item) {
-  return inventoryStore.entries
+function inventoryRows(item, query = '', itemId = '') {
+  return inventoryStore.visible(query, itemId)
     .filter(entry => entry.item_id === item.id)
     .map(entry => [
       entry.date, entry.stock_kg, entry.usage_am_kg, entry.usage_pm_kg,
@@ -34,13 +34,13 @@ function inventoryRows(item) {
     ]);
 }
 
-export function exportMeetingsOds() {
-  const rows = [meetingHeaders.map(textCell), ...meetingRows().map(row => row.map(textCell))];
+export function exportMeetingsOds(data = store.visible()) {
+  const rows = [meetingHeaders.map(textCell), ...meetingRows(data).map(row => row.map(textCell))];
   download(buildOds([{ name: 'Meeting', rows }]), 'meeting-schedule.ods');
   showToast('File ODS berhasil diekspor');
 }
 
-export function exportMeetingsPdf() {
+export function exportMeetingsPdf(data = store.visible()) {
   const columns = [
     { label: meetingHeaders[0], width: 22 }, { label: meetingHeaders[1], width: 62 },
     { label: meetingHeaders[2], width: 55 }, { label: meetingHeaders[3], width: 35 },
@@ -50,18 +50,18 @@ export function exportMeetingsPdf() {
   ];
   const pdf = buildPdf({
     title: 'Meeting Schedule',
-    tables: [{ title: 'Daftar Meeting', columns, rows: meetingRows() }],
+    tables: [{ title: 'Daftar Meeting', columns, rows: meetingRows(data) }],
   });
   download(pdf, 'meeting-schedule.pdf');
   showToast('File PDF berhasil diekspor');
 }
 
-export function exportInventoryOds() {
+export function exportInventoryOds(query = '', itemId = '') {
   const sheets = inventoryStore.items.map(item => ({
     name: item.name,
     rows: [
       inventoryHeaders.map(textCell),
-      ...inventoryRows(item).map(row => [
+      ...inventoryRows(item, query, itemId).map(row => [
         textCell(row[0]), numberCell(row[1]), numberCell(row[2]), numberCell(row[3]),
         numberCell(row[4]), numberCell(row[5]), textCell(row[6]), textCell(row[7]),
       ]),
@@ -71,7 +71,7 @@ export function exportInventoryOds() {
   showToast('File ODS berhasil diekspor');
 }
 
-export function exportInventoryPdf() {
+export function exportInventoryPdf(query = '', itemId = '') {
   const columns = [
     { label: inventoryHeaders[0], width: 70 }, { label: inventoryHeaders[1], width: 60 },
     { label: inventoryHeaders[2], width: 55 }, { label: inventoryHeaders[3], width: 55 },
@@ -81,7 +81,7 @@ export function exportInventoryPdf() {
   const tables = inventoryStore.items.map(item => ({
     title: `Stock ${item.name}`,
     columns,
-    rows: inventoryRows(item).map(row => row.slice(0, 7)),
+    rows: inventoryRows(item, query, itemId).map(row => row.slice(0, 7)),
   }));
   download(buildPdf({ title: 'Stock Dewata Shelter', tables }), 'inventori.pdf');
   showToast('File PDF berhasil diekspor');

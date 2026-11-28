@@ -8,6 +8,8 @@ export const store = {
   meetings: [],
   query: '',
   status: '',
+  sortField: 'date',
+  sortDir: 'asc',
 
   async load() {
     this.meetings = (await meetingsApi.list()).sort(compare);
@@ -15,11 +17,17 @@ export const store = {
 
   visible() {
     const query = this.query.trim().toLowerCase();
-    return this.meetings.filter(meeting =>
-      (!this.status || meeting.status === this.status) &&
-      [meeting.agenda, meeting.people, meeting.place, meeting.notes, meeting.date]
-        .join(' ').toLowerCase().includes(query)
-    );
+    const field = this.sortField;
+    const direction = this.sortDir === 'desc' ? -1 : 1;
+    return this.meetings
+      .filter(meeting =>
+        (!this.status || meeting.status === this.status) &&
+        [meeting.agenda, meeting.people, meeting.place, meeting.notes, meeting.date]
+          .join(' ').toLowerCase().includes(query)
+      )
+      .sort((a, b) =>
+        String(a[field] ?? '').localeCompare(String(b[field] ?? ''), 'id') * direction || a.id - b.id
+      );
   },
 
   async create(data) {

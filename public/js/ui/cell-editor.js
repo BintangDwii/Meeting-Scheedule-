@@ -57,7 +57,9 @@ function position(anchor) {
 
 function closeEditor() {
   element.hidden = true;
+  const anchor = active?.anchor;
   active = null;
+  if (anchor?.isConnected) anchor.focus();
 }
 
 async function save() {

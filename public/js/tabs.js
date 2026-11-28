@@ -1,12 +1,34 @@
+const TABS = ['meetings', 'calendar', 'inventory', 'activities'];
+const STORAGE_KEY = 'meeting-schedule-tab';
+
+function readStoredTab() {
+  try {
+    return localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredTab(name) {
+  try {
+    localStorage.setItem(STORAGE_KEY, name);
+    history.replaceState(null, '', `#${name}`);
+  } catch {
+    return;
+  }
+}
+
 function closeSidebar() {
   document.getElementById('sidebar').classList.remove('open');
   document.getElementById('sidebarBackdrop').classList.remove('open');
+  document.getElementById('sidebarToggle').setAttribute('aria-expanded', 'false');
 }
 
 export function initSidebar() {
   document.getElementById('sidebarToggle').addEventListener('click', () => {
     document.getElementById('sidebar').classList.add('open');
     document.getElementById('sidebarBackdrop').classList.add('open');
+    document.getElementById('sidebarToggle').setAttribute('aria-expanded', 'true');
   });
   document.getElementById('sidebarBackdrop').addEventListener('click', closeSidebar);
   document.addEventListener('keydown', event => {
@@ -16,15 +38,29 @@ export function initSidebar() {
 
 export function initTabs(onChange) {
   const buttons = document.querySelectorAll('.side-link');
+
+  function activate(name, persist) {
+    for (const button of buttons) {
+      const active = button.dataset.tab === name;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-selected', String(active));
+    }
+    for (const panel of document.querySelectorAll('.tab-panel')) {
+      panel.hidden = panel.id !== `tab-${name}`;
+    }
+    if (persist) writeStoredTab(name);
+    onChange(name);
+  }
+
   for (const button of buttons) {
     button.addEventListener('click', () => {
-      const name = button.dataset.tab;
-      for (const other of buttons) other.classList.toggle('active', other === button);
-      for (const panel of document.querySelectorAll('.tab-panel')) {
-        panel.hidden = panel.id !== `tab-${name}`;
-      }
+      activate(button.dataset.tab, true);
       closeSidebar();
-      onChange(name);
     });
   }
+
+  const hash = location.hash.slice(1);
+  const stored = readStoredTab();
+  const initial = TABS.includes(hash) ? hash : TABS.includes(stored) ? stored : 'meetings';
+  activate(initial, false);
 }

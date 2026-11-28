@@ -11,11 +11,15 @@ function cancelSave(key) {
 }
 
 export function renderTable(visible, total) {
+  const active = document.activeElement;
+  const row = active?.closest?.('tr[data-id]');
+  const focusKey = row && active.dataset?.field ? `${row.dataset.id}:${active.dataset.field}` : null;
+
   document.getElementById('meetingRows').innerHTML = visible.map((meeting, index) => `
     <tr data-id="${meeting.id}">
       <td>${String(index + 1).padStart(2, '0')}</td>
       <td><input class="date" type="date" data-field="date" value="${escapeHtml(meeting.date)}" aria-label="Tanggal"></td>
-      <td style="color:#7b8497;white-space:nowrap">${escapeHtml(dayName(meeting.date))}</td>
+      <td style="color:var(--muted);white-space:nowrap">${escapeHtml(dayName(meeting.date))}</td>
       <td><input type="time" data-field="time" value="${escapeHtml(meeting.time)}" aria-label="Jam"></td>
       <td><button type="button" class="cell-trigger agenda-trigger ${meeting.agenda ? '' : 'empty'}" data-editor="agenda" data-value="${escapeHtml(meeting.agenda)}" title="Klik untuk mengedit teks lengkap">${meeting.agenda ? escapeHtml(meeting.agenda) : '—'}</button></td>
       <td><input class="people" data-field="people" value="${escapeHtml(meeting.people)}" aria-label="Peserta"></td>
@@ -28,6 +32,12 @@ export function renderTable(visible, total) {
     </tr>`).join('');
   document.getElementById('emptyState').hidden = visible.length !== 0;
   document.getElementById('rowCount').textContent = `${visible.length} dari ${total} data`;
+
+  if (focusKey) {
+    const [id, field] = focusKey.split(':');
+    const target = document.querySelector(`tr[data-id="${id}"] [data-field="${field}"]`);
+    if (target) target.focus();
+  }
 }
 
 export function initTable(handlers) {

@@ -1,10 +1,14 @@
 import { showToast } from '../toast.js';
+import { debounce, escapeHtml } from '../utils.js';
+import { withLoading } from '../ui/loading.js';
 import { inventoryStore } from './store.js';
 import { renderTables, renderSummary, initInventoryTableEvents } from './render.js';
 import { initInventoryModal } from './modal.js';
 import { exportInventoryOds, exportInventoryPdf } from '../export/index.js';
 
 let activeMonth = '';
+let modalReady = false;
+let bound = false;
 
 function todayMonth() {
   const now = new Date();
@@ -47,19 +51,43 @@ function currentItem() {
   return document.getElementById('invItemFilter').value;
 }
 
+function setupItems() {
+  const filter = document.getElementById('invItemFilter');
+  filter.innerHTML = '<option value="">Semua item</option>' + inventoryStore.items
+    .map(item => `<option value="${item.id}">${escapeHtml(item.name)}</option>`)
+    .join('');
+  if (!modalReady) {
+    initInventoryModal(inventoryStore.items, handleCreate);
+    modalReady = true;
+  }
+}
+
 function render() {
   const visible = inventoryStore.visible(currentQuery(), currentItem());
   renderTables(visible, inventoryStore.items, inventoryStore.entries.length);
   renderSummary(inventoryStore.entries, inventoryStore.items);
+
+  const empty = document.getElementById('invEmpty');
+  if (!empty.hidden) {
+    const label = activeMonth ? 'Bulan ini' : 'Semua bulan';
+    empty.innerHTML = `Belum ada entri ${label}. <button type="button" class="link-btn" id="invEmptyAdd">Tambah entri</button>`;
+    document.getElementById('invEmptyAdd').addEventListener('click', () => {
+      document.getElementById('invAddBtn').click();
+    });
+  }
 }
 
 async function load() {
   try {
-    await inventoryStore.load(currentMonth());
+    await withLoading(() => inventoryStore.load(currentMonth()));
+    setupItems();
     render();
     return true;
   } catch (error) {
-    showToast(`Gagal memuat inventori: ${error.message}`, true);
+    showToast(`Gagal memuat inventori: ${error.message}`, {
+      error: true,
+      action: { label: 'Coba lagi', onClick: () => load() },
+    });
     return false;
   }
 }
@@ -74,11 +102,21 @@ async function handleUpdate(id, field, value) {
 }
 
 async function handleDelete(id) {
+  const removed = inventoryStore.entries.find(entry => entry.id === id);
+  if (!removed) return;
   if (!confirm('Hapus entri stok ini?')) return;
   try {
     await inventoryStore.remove(id);
     render();
-    showToast('Entri dihapus');
+    showToast('Entri dihapus', {
+      action: {
+        label: 'Urungkan',
+        onClick: async () => {
+          await inventoryStore.create(removed);
+          render();
+        },
+      },
+    });
   } catch (error) {
     showToast(error.message, true);
   }
@@ -103,7 +141,6 @@ async function handleCreate(data) {
     showToast('Entri stok berhasil disimpan');
     return saved;
   } catch (error) {
-    showToast(error.message, true);
     throw error;
   }
 }
@@ -132,35 +169,31 @@ function handleExport() {
 }
 
 function bindFilters() {
-  document.getElementById('invSearch').addEventListener('input', render);
+  const applySearch = debounce(() => render());
+  document.getElementById('invSearch').addEventListener('input', applySearch);
   document.getElementById('invItemFilter').addEventListener('change', render);
   document.getElementById('invPrev').addEventListener('click', () => shiftMonth(-1));
   document.getElementById('invNext').addEventListener('click', () => shiftMonth(1));
   document.getElementById('invAllMonths').addEventListener('click', () => setMonth(''));
   document.getElementById('invExportBtn').addEventListener('click', handleExport);
-  document.getElementById('invExportOdsBtn').addEventListener('click', exportInventoryOds);
-  document.getElementById('invExportPdfBtn').addEventListener('click', exportInventoryPdf);
+  document.getElementById('invExportOdsBtn').addEventListener('click', () => exportInventoryOds(currentQuery(), currentItem()));
+  document.getElementById('invExportPdfBtn').addEventListener('click', () => exportInventoryPdf(currentQuery(), currentItem()));
 }
 
 export async function initInventory() {
-  initInventoryTableEvents({
-    onUpdate: handleUpdate,
-    onDelete: handleDelete,
-    onAlert: handleAlert,
-    onRender: render,
-  });
-  bindFilters();
-
-  activeMonth = todayMonth();
-  updateMonthLabel();
+  if (!bound) {
+    initInventoryTableEvents({
+      onUpdate: handleUpdate,
+      onDelete: handleDelete,
+      onAlert: handleAlert,
+      onRender: render,
+    });
+    bindFilters();
+    bound = true;
+    activeMonth = todayMonth();
+    updateMonthLabel();
+  }
 
   const ok = await load();
-  if (!ok) return false;
-
-  const filter = document.getElementById('invItemFilter');
-  filter.innerHTML = '<option value="">Semua item</option>' + inventoryStore.items
-    .map(item => `<option value="${item.id}">${item.name}</option>`)
-    .join('');
-  initInventoryModal(inventoryStore.items, handleCreate);
-  return true;
+  return ok;
 }

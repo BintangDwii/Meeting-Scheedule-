@@ -4,19 +4,43 @@ import { renderTable, initTable } from './ui/table.js';
 import { renderStats } from './ui/stats.js';
 import { initModal, openMeetingModal } from './ui/modal.js';
 import { initCalendar } from './calendar/index.js';
-import { toCsv } from './utils.js';
+import { toCsv, debounce } from './utils.js';
 import { initTabs, initSidebar } from './tabs.js';
 import { initInventory } from './inventory/index.js';
 import { initActivities } from './activities/index.js';
+import { withLoading } from './ui/loading.js';
 import { exportMeetingsOds, exportMeetingsPdf } from './export/index.js';
 
 const $ = id => document.getElementById(id);
+const SEARCH_BY_TAB = { meetings: 'searchInput', inventory: 'invSearch', activities: 'actSearch' };
 let refreshCalendar = () => {};
+let activeTab = 'meetings';
+
+function resetFilters() {
+  store.query = '';
+  store.status = '';
+  $('searchInput').value = '';
+  $('statusFilter').value = '';
+  const clear = document.querySelector('[data-clear="searchInput"]');
+  if (clear) clear.hidden = true;
+  renderAll();
+}
 
 function renderAll() {
   const visible = store.visible();
   renderTable(visible, store.meetings.length);
   renderStats(store.meetings);
+
+  const empty = $('emptyState');
+  if (!empty.hidden) {
+    if (store.meetings.length && (store.query || store.status)) {
+      empty.innerHTML = 'Tidak ada hasil untuk filter ini. <button type="button" class="link-btn" id="emptyResetBtn">Reset filter</button>';
+      $('emptyResetBtn').addEventListener('click', resetFilters);
+    } else {
+      empty.innerHTML = 'Belum ada meeting. <button type="button" class="link-btn" id="emptyAddBtn">Tambah meeting</button>';
+      $('emptyAddBtn').addEventListener('click', () => openMeetingModal());
+    }
+  }
 }
 
 async function handleUpdate(id, field, value) {
@@ -32,12 +56,23 @@ async function handleUpdate(id, field, value) {
 }
 
 async function handleDelete(id) {
+  const removed = store.meetings.find(meeting => meeting.id === id);
+  if (!removed) return;
   if (!confirm('Hapus jadwal meeting ini?')) return;
   try {
     await store.remove(id);
     renderAll();
     refreshCalendar();
-    showToast('Meeting dihapus');
+    showToast('Meeting dihapus', {
+      action: {
+        label: 'Urungkan',
+        onClick: async () => {
+          await store.create(removed);
+          renderAll();
+          refreshCalendar();
+        },
+      },
+    });
   } catch (error) {
     showToast(error.message, true);
   }
@@ -51,7 +86,7 @@ async function handleCreate(data) {
 }
 
 function handleExport() {
-  const blob = new Blob([toCsv(store.meetings)], { type: 'text/csv;charset=utf-8;' });
+  const blob = new Blob([toCsv(store.visible())], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
@@ -61,18 +96,65 @@ function handleExport() {
   showToast('File CSV berhasil diekspor');
 }
 
+function bindSortHeaders() {
+  const headers = document.querySelectorAll('#tab-meetings th[data-sort]');
+  for (const header of headers) {
+    header.addEventListener('click', () => {
+      const field = header.dataset.sort;
+      if (store.sortField === field) {
+        store.sortDir = store.sortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        store.sortField = field;
+        store.sortDir = 'asc';
+      }
+      for (const other of headers) {
+        other.classList.remove('sorted-asc', 'sorted-desc');
+        if (other.dataset.sort === field) {
+          other.classList.add(store.sortDir === 'asc' ? 'sorted-asc' : 'sorted-desc');
+        }
+      }
+      renderAll();
+    });
+  }
+}
+
 function bindShell() {
-  $('searchInput').addEventListener('input', event => {
-    store.query = event.target.value;
+  const applySearch = debounce(() => {
+    store.query = $('searchInput').value;
     renderAll();
   });
+  $('searchInput').addEventListener('input', applySearch);
   $('statusFilter').addEventListener('change', event => {
     store.status = event.target.value;
     renderAll();
   });
   $('exportBtn').addEventListener('click', handleExport);
-  $('meetingExportOdsBtn').addEventListener('click', exportMeetingsOds);
-  $('meetingExportPdfBtn').addEventListener('click', exportMeetingsPdf);
+  $('meetingExportOdsBtn').addEventListener('click', () => exportMeetingsOds());
+  $('meetingExportPdfBtn').addEventListener('click', () => exportMeetingsPdf());
+  bindSortHeaders();
+
+  for (const button of document.querySelectorAll('[data-clear]')) {
+    const input = $(button.dataset.clear);
+    if (!input) continue;
+    const sync = () => { button.hidden = !input.value; };
+    input.addEventListener('input', sync);
+    sync();
+    button.addEventListener('click', () => {
+      input.value = '';
+      sync();
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus();
+    });
+  }
+
+  document.addEventListener('keydown', event => {
+    if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+    const target = SEARCH_BY_TAB[activeTab];
+    if (!target) return;
+    event.preventDefault();
+    $(target).focus();
+  });
 }
 
 async function bootstrap() {
@@ -91,6 +173,7 @@ async function bootstrap() {
   let activitiesReady = false;
   let calendarReady = false;
   initTabs(async name => {
+    activeTab = name;
     if (name === 'calendar' && !calendarReady) {
       const calendar = await initCalendar({ onAdd: date => openMeetingModal({ date }) });
       refreshCalendar = calendar.refresh;
@@ -106,8 +189,9 @@ async function bootstrap() {
   });
 
   try {
-    await store.load();
+    await withLoading(() => store.load());
     renderAll();
+    refreshCalendar();
   } catch (error) {
     showToast(`Gagal memuat data: ${error.message}`, true);
   }

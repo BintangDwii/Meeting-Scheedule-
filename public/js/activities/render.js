@@ -16,6 +16,10 @@ function triggerHtml(activity, field, extraClass = '') {
 }
 
 export function renderTable(visible, total) {
+  const active = document.activeElement;
+  const row = active?.closest?.('tr[data-id]');
+  const focusKey = row && active.dataset?.field ? `${row.dataset.id}:${active.dataset.field}` : null;
+
   document.getElementById('activityRows').innerHTML = visible.map(activity => `
     <tr data-id="${activity.id}">
       <td><input class="act-date" type="date" data-field="date" value="${escapeHtml(activity.date)}" aria-label="Tanggal"></td>
@@ -25,6 +29,11 @@ export function renderTable(visible, total) {
     </tr>`).join('');
   document.getElementById('actEmpty').hidden = visible.length !== 0;
   document.getElementById('actRowCount').textContent = `${visible.length} dari ${total} data`;
+
+  if (focusKey) {
+    const [id, field] = focusKey.split(':');
+    document.querySelector(`tr[data-id="${id}"] [data-field="${field}"]`)?.focus();
+  }
 }
 
 export function initTableEvents(handlers) {

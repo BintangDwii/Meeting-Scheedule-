@@ -53,6 +53,10 @@ function rowHtml(entry) {
 }
 
 export function renderTables(visible, items, total) {
+  const active = document.activeElement;
+  const row = active?.closest?.('tr[data-id]');
+  const focusKey = row && active.dataset?.field ? `${row.dataset.id}:${active.dataset.field}` : null;
+
   document.getElementById('inventoryGrid').innerHTML = items.map(item => {
     const rows = visible.filter(entry => entry.item_id === item.id);
     return `<div class="inv-card">
@@ -71,6 +75,11 @@ export function renderTables(visible, items, total) {
   }).join('');
   document.getElementById('invEmpty').hidden = visible.length !== 0;
   document.getElementById('invRowCount').textContent = `${visible.length} dari ${total} data`;
+
+  if (focusKey) {
+    const [id, field] = focusKey.split(':');
+    document.querySelector(`tr[data-id="${id}"] [data-field="${field}"]`)?.focus();
+  }
 }
 
 export function renderSummary(entries, items) {
