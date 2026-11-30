@@ -80,7 +80,7 @@ async function load() {
 async function handleUpdate(id, field, value) {
   try {
     await activitiesStore.update(id, { [field]: value });
-    if (field === 'date') render();
+    render();
   } catch (error) {
     showToast(error.message, true);
     await load();
