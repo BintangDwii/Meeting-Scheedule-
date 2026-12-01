@@ -1,5 +1,6 @@
 const TABS = ['meetings', 'calendar', 'inventory', 'activities'];
 const STORAGE_KEY = 'my-workspace-tab';
+const SIDEBAR_STORAGE_KEY = 'my-workspace-sidebar';
 
 function readStoredTab() {
   try {
@@ -24,11 +25,53 @@ function closeSidebar() {
   document.getElementById('sidebarToggle').setAttribute('aria-expanded', 'false');
 }
 
+function readSidebarState() {
+  try {
+    return localStorage.getItem(SIDEBAR_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeSidebarState(collapsed) {
+  try {
+    localStorage.setItem(SIDEBAR_STORAGE_KEY, collapsed ? 'hidden' : 'visible');
+  } catch {
+    return;
+  }
+}
+
+function applyCollapsed(collapsed) {
+  document.body.classList.toggle('sidebar-hidden', collapsed);
+  document.getElementById('sidebarToggle').setAttribute('aria-expanded', String(!collapsed));
+}
+
+function setCollapsed(collapsed) {
+  applyCollapsed(collapsed);
+  writeSidebarState(collapsed);
+}
+
+function isMobile() {
+  return globalThis.matchMedia?.('(max-width:760px)').matches ?? false;
+}
+
 export function initSidebar() {
-  document.getElementById('sidebarToggle').addEventListener('click', () => {
+  const toggle = document.getElementById('sidebarToggle');
+  applyCollapsed(readSidebarState() === 'hidden');
+
+  toggle.addEventListener('click', () => {
+    if (!isMobile() && document.body.classList.contains('sidebar-hidden')) {
+      setCollapsed(false);
+      return;
+    }
     document.getElementById('sidebar').classList.add('open');
     document.getElementById('sidebarBackdrop').classList.add('open');
-    document.getElementById('sidebarToggle').setAttribute('aria-expanded', 'true');
+    toggle.setAttribute('aria-expanded', 'true');
+  });
+
+  document.getElementById('sidebarCollapse').addEventListener('click', () => {
+    closeSidebar();
+    setCollapsed(true);
   });
   document.getElementById('sidebarBackdrop').addEventListener('click', closeSidebar);
   document.addEventListener('keydown', event => {
