@@ -11,9 +11,12 @@ import { initActivities } from './activities/index.js';
 import { withLoading } from './ui/loading.js';
 import { initTheme } from './theme.js';
 import { exportMeetingsOds, exportMeetingsPdf } from './export/index.js';
+import { initTodos, setCalendarRefresh } from './todos/index.js';
+import { todosStore } from './todos/store.js';
+import { openTodoModal } from './todos/modal.js';
 
 const $ = id => document.getElementById(id);
-const SEARCH_BY_TAB = { meetings: 'searchInput', archive: 'archiveSearch', inventory: 'invSearch', activities: 'actSearch' };
+const SEARCH_BY_TAB = { meetings: 'searchInput', archive: 'archiveSearch', todo: 'todoSearch', inventory: 'invSearch', activities: 'actSearch' };
 let refreshCalendar = () => {};
 let activeTab = 'meetings';
 
@@ -134,6 +137,37 @@ async function handleUnarchive(id) {
   }
 }
 
+async function handleTodoDelete(id) {
+  const removed = todosStore.todos.find(item => item.id === id);
+  if (!removed) return;
+  if (!confirm('Hapus todo ini?')) return;
+  try {
+    await todosStore.remove(id);
+    refreshCalendar();
+    showToast('Todo dihapus', {
+      action: {
+        label: 'Urungkan',
+        onClick: async () => {
+          await todosStore.create(removed);
+          refreshCalendar();
+        },
+      },
+    });
+  } catch (error) {
+    showToast(error.message, true);
+  }
+}
+
+async function handleTodoToggle(id, done) {
+  try {
+    await todosStore.update(id, { done });
+    refreshCalendar();
+  } catch (error) {
+    showToast(error.message, true);
+    refreshCalendar();
+  }
+}
+
 async function handleCreate(data) {
   if (data.id) {
     await store.update(data.id, data);
@@ -237,6 +271,7 @@ async function bootstrap() {
   });
   initArchiveTable({ onUnarchive: handleUnarchive });
   initModal(handleCreate);
+  setCalendarRefresh(() => refreshCalendar());
 
   let inventoryReady = false;
   let activitiesReady = false;
@@ -249,11 +284,15 @@ async function bootstrap() {
         onEdit: meeting => openMeetingModal(meeting),
         onDelete: handleDelete,
         onStatus: (id, status) => handleUpdate(id, 'status', status),
+        onTodoEdit: todo => openTodoModal(todo),
+        onTodoDelete: handleTodoDelete,
+        onTodoToggle: handleTodoToggle,
       });
       refreshCalendar = calendar.refresh;
       calendarReady = true;
     }
     if (name === 'calendar') refreshCalendar();
+    if (name === 'todo') initTodos();
     if (name === 'inventory' && !inventoryReady) {
       inventoryReady = await initInventory();
     }
@@ -263,8 +302,12 @@ async function bootstrap() {
   });
 
   try {
-    await withLoading(() => store.load());
+    await withLoading(async () => {
+      await store.load();
+      await todosStore.load();
+    });
     renderAll();
+    initTodos();
     refreshCalendar();
   } catch (error) {
     showToast(`Gagal memuat data: ${error.message}`, true);

@@ -48,3 +48,10 @@ export const activitiesApi = {
   update: (id, patch) => request(`/activities/${id}`, { method: 'PUT', body: JSON.stringify(patch) }),
   remove: id => request(`/activities/${id}`, { method: 'DELETE' }),
 };
+
+export const todosApi = {
+  list: () => request('/todos'),
+  create: data => request('/todos', { method: 'POST', body: JSON.stringify(data) }),
+  update: (id, patch) => request(`/todos/${id}`, { method: 'PUT', body: JSON.stringify(patch) }),
+  remove: id => request(`/todos/${id}`, { method: 'DELETE' }),
+};

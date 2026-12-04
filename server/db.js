@@ -66,11 +66,58 @@ db.exec(`
   );
 
   CREATE INDEX IF NOT EXISTS idx_activities_date ON activities(date);
+
+  CREATE TABLE IF NOT EXISTS todos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date TEXT NOT NULL,
+    title TEXT NOT NULL,
+    item TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    done INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_todos_date ON todos(date);
+
+  CREATE TABLE IF NOT EXISTS schema_migrations (
+    name TEXT PRIMARY KEY,
+    applied_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
 `);
 
 const meetingColumns = db.prepare('PRAGMA table_info(meetings)').all();
 if (!meetingColumns.some(column => column.name === 'archived')) {
   db.exec('ALTER TABLE meetings ADD COLUMN archived INTEGER NOT NULL DEFAULT 0');
+}
+
+const supplierMigration = 'supplier-todos-v1';
+if (!db.prepare('SELECT 1 FROM schema_migrations WHERE name = ?').get(supplierMigration)) {
+  const supplierMeetings = db.prepare(`
+    SELECT id, date, agenda, notes, status FROM meetings
+    WHERE lower(agenda) LIKE '%supplier%'
+  `).all();
+  const insertTodo = db.prepare(`
+    INSERT INTO todos (date, title, item, notes, done) VALUES (?, ?, ?, ?, ?)
+  `);
+  const deleteMeeting = db.prepare('DELETE FROM meetings WHERE id = ?');
+  db.exec('BEGIN');
+  try {
+    for (const meeting of supplierMeetings) {
+      const title = meeting.agenda.toLowerCase();
+      const item = title.includes('daging') ? 'Daging' : title.includes('beras') ? 'Beras' : '';
+      insertTodo.run(
+        meeting.date, meeting.agenda, item, meeting.notes,
+        meeting.status === 'Completed' ? 1 : 0,
+      );
+      deleteMeeting.run(meeting.id);
+    }
+    db.prepare('INSERT INTO schema_migrations (name) VALUES (?)').run(supplierMigration);
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
 }
 
 const samples = [
@@ -112,29 +159,191 @@ const inventorySamples = [
   {
     name: 'Daging',
     entries: [
-      ['2026-11-22', 16, 8, 8],
-      ['2026-11-23', 100, 8, 8, 100, '+100kg'],
-      ['2026-11-24', 84, 8, 8],
-      ['2026-11-25', 68, 8, 8],
-      ['2026-11-26', 52, 8, 8],
-      ['2026-11-27', 36, 8, 8, 0, 'info supplier', 1],
-      ['2026-11-28', 120, 8, 8, 100, '+100kg'],
-      ['2026-11-29', 104, 8, 8],
-      ['2026-11-30', 88, 8, 8],
+      ['2026-12-01', 72, 8, 8],
+      ['2026-12-02', 56, 8, 8],
+      ['2026-12-03', 40, 8, 8, 0, 'Info Supplier', 1],
+      ['2026-12-04', 122, 8, 8, 100, '+100kg -2kg ke pak wayan'],
+      ['2026-12-05', 106, 8, 8],
+      ['2026-12-06', 90, 8, 8],
+      ['2026-12-07', 74, 8, 8],
+      ['2026-12-08', 58, 8, 8],
+      ['2026-12-09', 42, 8, 8, 0, 'INFO SUPPLIER', 1],
+      ['2026-12-10', 124, 8, 8, 100, '+100kg -2kg'],
+      ['2026-12-11', 108, 8, 8],
+      ['2026-12-12', 92, 8, 8],
+      ['2026-12-13', 76, 8, 8],
+      ['2026-12-14', 60, 8, 8],
+      ['2026-12-15', 44, 8, 8],
+      ['2026-12-16', 28, 8, 8, 0, 'Info Supplier', 1],
+      ['2026-12-17', 110, 8, 8, 100, '+100kg -2kg ke pak wayan'],
+      ['2026-12-18', 94, 8, 8],
+      ['2026-12-19', 78, 8, 8],
+      ['2026-12-20', 62, 8, 8],
+      ['2026-12-21', 46, 8, 8],
+      ['2026-12-22', 30, 8, 8, 0, 'INFO SUPPLIER', 1],
+      ['2026-12-23', 112, 8, 8, 100, '+100kg -2kg'],
+      ['2026-12-24', 96, 8, 8],
+      ['2026-12-25', 80, 8, 8],
+      ['2026-12-26', 64, 8, 8],
+      ['2026-12-27', 48, 8, 8],
+      ['2026-12-28', 32, 8, 8, 0, 'Info Supplier', 1],
+      ['2026-12-29', 114, 8, 8, 100, '+100kg -2kg ke pak wayan'],
+      ['2026-12-30', 98, 8, 8],
+      ['2026-12-31', 82, 8, 8],
+      ['2027-01-01', 66, 8, 8],
+      ['2027-01-02', 50, 8, 8],
+      ['2027-01-03', 34, 8, 8, 0, 'INFO SUPPLIER', 1],
+      ['2027-01-04', 116, 8, 8, 100, '+100kg -2kg'],
+      ['2027-01-05', 100, 8, 8],
+      ['2027-01-06', 84, 8, 8],
+      ['2027-01-07', 68, 8, 8],
+      ['2027-01-08', 52, 8, 8],
+      ['2027-01-09', 36, 8, 8, 0, 'Info Supplier', 1],
+      ['2027-01-10', 118, 8, 8, 100, '+100kg -2kg ke pak wayan'],
+      ['2027-01-11', 102, 8, 8],
+      ['2027-01-12', 86, 8, 8],
+      ['2027-01-13', 70, 8, 8],
+      ['2027-01-14', 54, 8, 8],
+      ['2027-01-15', 38, 8, 8, 0, 'INFO SUPPLIER', 1],
+      ['2027-01-16', 120, 8, 8, 100, '+100kg -2kg'],
+      ['2027-01-17', 104, 8, 8],
+      ['2027-01-18', 88, 8, 8],
+      ['2027-01-19', 72, 8, 8],
+      ['2027-01-20', 56, 8, 8],
+      ['2027-01-21', 40, 8, 8, 0, 'Info Supplier', 1],
+      ['2027-01-22', 122, 8, 8, 100, '+100kg -2kg ke pak wayan'],
+      ['2027-01-23', 106, 8, 8],
+      ['2027-01-24', 90, 8, 8],
+      ['2027-01-25', 74, 8, 8],
+      ['2027-01-26', 58, 8, 8],
+      ['2027-01-27', 42, 8, 8, 0, 'INFO SUPPLIER', 1],
+      ['2027-01-28', 124, 8, 8, 100, '+100kg -2kg'],
+      ['2027-01-29', 108, 8, 8],
+      ['2027-01-30', 92, 8, 8],
+      ['2027-01-31', 76, 8, 8],
+      ['2027-02-01', 60, 8, 8],
+      ['2027-02-02', 44, 8, 8],
+      ['2027-02-03', 28, 8, 8, 0, 'Info Supplier', 1],
+      ['2027-02-04', 110, 8, 8, 100, '+100kg -2kg ke pak wayan'],
+      ['2027-02-05', 94, 8, 8],
+      ['2027-02-06', 78, 8, 8],
+      ['2027-02-07', 62, 8, 8],
+      ['2027-02-08', 46, 8, 8],
+      ['2027-02-09', 30, 8, 8, 0, 'INFO SUPPLIER', 1],
+      ['2027-02-10', 112, 8, 8, 100, '+100kg -2kg'],
+      ['2027-02-11', 96, 8, 8],
+      ['2027-02-12', 80, 8, 8],
+      ['2027-02-13', 64, 8, 8],
+      ['2027-02-14', 48, 8, 8],
+      ['2027-02-15', 32, 8, 8, 0, 'Info Supplier', 1],
+      ['2027-02-16', 114, 8, 8, 100, '+100kg -2kg ke pak wayan'],
+      ['2027-02-17', 98, 8, 8],
+      ['2027-02-18', 82, 8, 8],
+      ['2027-02-19', 66, 8, 8],
+      ['2027-02-20', 50, 8, 8],
+      ['2027-02-21', 34, 8, 8, 0, 'INFO SUPPLIER', 1],
+      ['2027-02-22', 116, 8, 8, 100, '+100kg -2kg'],
+      ['2027-02-23', 100, 8, 8],
+      ['2027-02-24', 84, 8, 8],
+      ['2027-02-25', 68, 8, 8],
+      ['2027-02-26', 52, 8, 8],
+      ['2027-02-27', 36, 8, 8, 0, 'Info Supplier', 1],
+      ['2027-02-28', 118, 8, 8, 100, '+100kg -2kg ke pak wayan'],
     ],
   },
   {
     name: 'Beras',
     entries: [
-      ['2026-11-22', 70, 6, 6],
-      ['2026-11-23', 58, 6, 6],
-      ['2026-11-24', 46, 6, 6],
-      ['2026-11-25', 34, 6, 6, 0, 'Info supplier', 1],
-      ['2026-11-26', 97, 6, 6, 75, '+75kg'],
-      ['2026-11-27', 85, 6, 6],
-      ['2026-11-28', 73, 6, 6],
-      ['2026-11-29', 61, 6, 6],
-      ['2026-11-30', 49, 6, 6],
+      ['2026-12-01', 37, 6, 6, 0, 'Info Supplier', 1],
+      ['2026-12-02', 125, 6, 6, 100, '+100kg'],
+      ['2026-12-03', 113, 6, 6],
+      ['2026-12-04', 101, 6, 6],
+      ['2026-12-05', 89, 6, 6],
+      ['2026-12-06', 77, 6, 6],
+      ['2026-12-07', 65, 6, 6],
+      ['2026-12-08', 53, 6, 6],
+      ['2026-12-09', 41, 6, 6],
+      ['2026-12-10', 29, 6, 6, 0, 'Info supplier', 1],
+      ['2026-12-11', 117, 6, 6, 0, '+100kg'],
+      ['2026-12-12', 105, 6, 6],
+      ['2026-12-13', 93, 6, 6],
+      ['2026-12-14', 81, 6, 6],
+      ['2026-12-15', 69, 6, 6],
+      ['2026-12-16', 57, 6, 6],
+      ['2026-12-17', 45, 6, 6],
+      ['2026-12-18', 33, 6, 6, 0, 'Info Supplier', 1],
+      ['2026-12-19', 121, 6, 6, 100, '+100kg'],
+      ['2026-12-20', 109, 6, 6],
+      ['2026-12-21', 97, 6, 6],
+      ['2026-12-22', 85, 6, 6],
+      ['2026-12-23', 73, 6, 6],
+      ['2026-12-24', 61, 6, 6],
+      ['2026-12-25', 49, 6, 6],
+      ['2026-12-26', 37, 6, 6, 0, 'Info supplier', 1],
+      ['2026-12-27', 125, 6, 6, 100, '+100kg'],
+      ['2026-12-28', 113, 6, 6],
+      ['2026-12-29', 101, 6, 6],
+      ['2026-12-30', 89, 6, 6],
+      ['2026-12-31', 77, 6, 6],
+      ['2027-01-01', 65, 6, 6],
+      ['2027-01-02', 53, 6, 6],
+      ['2027-01-03', 41, 6, 6],
+      ['2027-01-04', 29, 6, 6, 0, 'Info Supplier', 1],
+      ['2027-01-05', 117, 6, 6, 100, '+100kg'],
+      ['2027-01-06', 105, 6, 6],
+      ['2027-01-07', 93, 6, 6],
+      ['2027-01-08', 81, 6, 6],
+      ['2027-01-09', 69, 6, 6],
+      ['2027-01-10', 57, 6, 6],
+      ['2027-01-11', 45, 6, 6],
+      ['2027-01-12', 33, 6, 6, 0, 'Info supplier', 1],
+      ['2027-01-13', 121, 6, 6, 100, '+100kg'],
+      ['2027-01-14', 109, 6, 6],
+      ['2027-01-15', 97, 6, 6],
+      ['2027-01-16', 85, 6, 6],
+      ['2027-01-17', 73, 6, 6],
+      ['2027-01-18', 61, 6, 6],
+      ['2027-01-19', 49, 6, 6],
+      ['2027-01-20', 37, 6, 6, 0, 'Info Supplier', 1],
+      ['2027-01-21', 125, 6, 6, 100, '+100kg'],
+      ['2027-01-22', 113, 6, 6],
+      ['2027-01-23', 101, 6, 6],
+      ['2027-01-24', 89, 6, 6],
+      ['2027-01-25', 77, 6, 6],
+      ['2027-01-26', 65, 6, 6],
+      ['2027-01-27', 53, 6, 6],
+      ['2027-01-28', 41, 6, 6],
+      ['2027-01-29', 29, 6, 6, 0, 'Info supplier', 1],
+      ['2027-01-30', 117, 6, 6, 100, '+100kg'],
+      ['2027-01-31', 105, 6, 6],
+      ['2027-02-01', 93, 6, 6],
+      ['2027-02-02', 81, 6, 6],
+      ['2027-02-03', 69, 6, 6],
+      ['2027-02-04', 57, 6, 6],
+      ['2027-02-05', 45, 6, 6],
+      ['2027-02-06', 33, 6, 6, 0, 'Info Supplier', 1],
+      ['2027-02-07', 121, 6, 6, 100, '+100kg'],
+      ['2027-02-08', 109, 6, 6],
+      ['2027-02-09', 97, 6, 6],
+      ['2027-02-10', 85, 6, 6],
+      ['2027-02-11', 73, 6, 6],
+      ['2027-02-12', 61, 6, 6],
+      ['2027-02-13', 49, 6, 6],
+      ['2027-02-14', 37, 6, 6, 0, 'Info supplier', 1],
+      ['2027-02-15', 125, 6, 6, 100, '+100kg'],
+      ['2027-02-16', 113, 6, 6],
+      ['2027-02-17', 101, 6, 6],
+      ['2027-02-18', 89, 6, 6],
+      ['2027-02-19', 77, 6, 6],
+      ['2027-02-20', 65, 6, 6],
+      ['2027-02-21', 53, 6, 6],
+      ['2027-02-22', 41, 6, 6],
+      ['2027-02-23', 29, 6, 6, 0, 'Info Supplier', 1],
+      ['2027-02-24', 117, 6, 6, 100, '+100kg'],
+      ['2027-02-25', 105, 6, 6],
+      ['2027-02-26', 93, 6, 6],
+      ['2027-02-27', 81, 6, 6],
+      ['2027-02-28', 69, 6, 6],
     ],
   },
 ];
@@ -367,5 +576,44 @@ export function deleteActivity(id) {
   const existing = getActivity(id);
   if (!existing) return null;
   db.prepare('DELETE FROM activities WHERE id = ?').run(id);
+  return existing;
+}
+
+const TODO_COLUMNS = 'id, date, title, item, notes, done';
+const TODO_EDITABLE = ['date', 'title', 'item', 'notes', 'done'];
+
+export function listTodos() {
+  return db.prepare(`
+    SELECT ${TODO_COLUMNS} FROM todos ORDER BY date ASC, id ASC
+  `).all();
+}
+
+export function getTodo(id) {
+  return db.prepare(`SELECT ${TODO_COLUMNS} FROM todos WHERE id = ?`).get(id);
+}
+
+export function createTodo(data) {
+  const columns = TODO_EDITABLE;
+  const placeholders = columns.map(() => '?').join(', ');
+  const result = db.prepare(`
+    INSERT INTO todos (${columns.join(', ')}) VALUES (${placeholders})
+  `).run(...columns.map(column => data[column]));
+  return getTodo(Number(result.lastInsertRowid));
+}
+
+export function updateTodo(id, patch) {
+  const columns = TODO_EDITABLE.filter(column => column in patch);
+  if (columns.length === 0) return getTodo(id);
+  const assignments = columns.map(column => `${column} = ?`).join(', ');
+  db.prepare(`
+    UPDATE todos SET ${assignments}, updated_at = datetime('now') WHERE id = ?
+  `).run(...columns.map(column => patch[column]), id);
+  return getTodo(id);
+}
+
+export function deleteTodo(id) {
+  const existing = getTodo(id);
+  if (!existing) return null;
+  db.prepare('DELETE FROM todos WHERE id = ?').run(id);
   return existing;
 }
