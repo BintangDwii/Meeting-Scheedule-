@@ -6,13 +6,17 @@ function compare(a, b) {
 
 export const store = {
   meetings: [],
+  archived: [],
   query: '',
   status: '',
+  archiveQuery: '',
   sortField: 'date',
   sortDir: 'asc',
 
   async load() {
-    this.meetings = (await meetingsApi.list()).sort(compare);
+    const all = await meetingsApi.list();
+    this.meetings = all.filter(meeting => !meeting.archived).sort(compare);
+    this.archived = all.filter(meeting => meeting.archived).sort(compare);
   },
 
   visible() {
@@ -28,6 +32,16 @@ export const store = {
       .sort((a, b) =>
         String(a[field] ?? '').localeCompare(String(b[field] ?? ''), 'id') * direction || a.id - b.id
       );
+  },
+
+  visibleArchived() {
+    const query = this.archiveQuery.trim().toLowerCase();
+    return this.archived
+      .filter(meeting =>
+        [meeting.agenda, meeting.people, meeting.place, meeting.notes, meeting.date]
+          .join(' ').toLowerCase().includes(query)
+      )
+      .sort((a, b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time) || b.id - a.id);
   },
 
   async create(data) {
@@ -52,5 +66,25 @@ export const store = {
   async remove(id) {
     await meetingsApi.remove(id);
     this.meetings = this.meetings.filter(meeting => meeting.id !== id);
+  },
+
+  async archive(id) {
+    const index = this.meetings.findIndex(meeting => meeting.id === id);
+    if (index === -1) return null;
+    const updated = await meetingsApi.archive(id);
+    this.meetings.splice(index, 1);
+    this.archived.push(updated);
+    this.archived.sort(compare);
+    return updated;
+  },
+
+  async unarchive(id) {
+    const index = this.archived.findIndex(meeting => meeting.id === id);
+    if (index === -1) return null;
+    const updated = await meetingsApi.unarchive(id);
+    this.archived.splice(index, 1);
+    this.meetings.push(updated);
+    this.meetings.sort(compare);
+    return updated;
   },
 };

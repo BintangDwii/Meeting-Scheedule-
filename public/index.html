@@ -53,6 +53,10 @@
       <path d="M8 10h5M8 14h5"/>
       <path d="M18 14h5M20.5 11.5v5"/>
     </symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="4" width="18" height="4" rx="1"/>
+      <path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/>
+    </symbol>
   </svg>
   <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="sidebar">☰</button>
   <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
@@ -67,6 +71,7 @@
     </div>
     <nav class="side-nav" id="tabs" role="tablist" aria-label="Halaman">
       <button class="side-link active" id="tabBtn-meetings" type="button" role="tab" aria-selected="true" aria-controls="tab-meetings" data-tab="meetings"><svg class="icon"><use href="#i-meeting"></use></svg> <span>Meeting</span></button>
+      <button class="side-link" id="tabBtn-archive" type="button" role="tab" aria-selected="false" aria-controls="tab-archive" data-tab="archive"><svg class="icon"><use href="#i-archive"></use></svg> <span>Arsip</span></button>
       <button class="side-link" id="tabBtn-calendar" type="button" role="tab" aria-selected="false" aria-controls="tab-calendar" data-tab="calendar"><svg class="icon"><use href="#i-calendar"></use></svg> <span>Kalender</span></button>
       <button class="side-link" id="tabBtn-inventory" type="button" role="tab" aria-selected="false" aria-controls="tab-inventory" data-tab="inventory"><svg class="icon"><use href="#i-inventory"></use></svg> <span>Inventori</span></button>
       <button class="side-link" id="tabBtn-activities" type="button" role="tab" aria-selected="false" aria-controls="tab-activities" data-tab="activities"><svg class="icon"><use href="#i-activity"></use></svg> <span>Rangkuman</span></button>
@@ -112,6 +117,31 @@
           <div class="empty" id="emptyState" hidden></div>
         </div>
         <div class="foot"><span id="rowCount">0 data</span><span>Data tersimpan di database SQLite lokal</span></div>
+      </section>
+    </section>
+
+    <section id="tab-archive" class="tab-panel" role="tabpanel" aria-labelledby="tabBtn-archive" hidden>
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Arsip Meeting</div>
+            <div class="panel-desc">Meeting yang sudah diarsipkan. Klik Kembalikan untuk memindahkannya ke Daftar Meeting.</div>
+          </div>
+          <div class="tools">
+            <div class="search-wrap"><input class="search" id="archiveSearch" type="search" placeholder="⌕ Cari arsip..." aria-label="Cari arsip meeting"><button class="search-clear" type="button" data-clear="archiveSearch" aria-label="Hapus pencarian" hidden>×</button></div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="archive-table">
+            <thead><tr>
+              <th style="width:48px">No.</th><th>Tanggal</th><th>Hari</th><th>Jam</th>
+              <th>Agenda Meeting</th><th>Peserta</th><th>Lokasi / Link</th><th>Status</th><th>Catatan</th><th>Aksi</th>
+            </tr></thead>
+            <tbody id="archiveRows"></tbody>
+          </table>
+          <div class="empty" id="archiveEmpty" hidden></div>
+        </div>
+        <div class="foot"><span id="archiveRowCount">0 data</span><span>Data tersimpan di database SQLite lokal</span></div>
       </section>
     </section>
 

@@ -159,6 +159,11 @@ td .notes { min-width:160px; }
 .row-actions { display:flex; gap:5px; }
 .icon-btn { background:transparent; color:var(--muted); padding:7px; border-radius:7px; font-size:14px; }
 .icon-btn:hover { background:var(--red-bg); color:var(--red); }
+.icon-btn.archive-btn { color:var(--green); }
+.icon-btn.archive-btn:hover { background:var(--green-bg); color:var(--green); }
+.icon-btn.restore-btn:hover { background:var(--accent-soft); color:var(--accent); }
+.archive-table td.agenda-cell { font-weight:650; }
+.archive-status { display:inline-block; min-width:95px; text-align:center; padding:7px 9px; border-radius:7px; font-size:11px; }
 .empty { text-align:center; padding:45px 15px; color:var(--muted); }
 .foot { display:flex; justify-content:space-between; padding:13px 20px; color:var(--muted); font-size:11px; border-top:1px solid var(--line); }
 .modal-backdrop { display:none; position:fixed; inset:0; background:rgba(18,27,48,.38); z-index:5; padding:20px; align-items:center; justify-content:center; }

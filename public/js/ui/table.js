@@ -28,7 +28,7 @@ export function renderTable(visible, total) {
         ${STATUSES.map(status => `<option ${meeting.status === status ? 'selected' : ''}>${status}</option>`).join('')}
       </select></td>
       <td data-label="Catatan"><button type="button" class="cell-trigger ${meeting.notes ? '' : 'empty'}" data-editor="notes" data-value="${escapeHtml(meeting.notes)}" title="Klik untuk mengedit teks lengkap">${meeting.notes ? escapeHtml(meeting.notes) : '—'}</button></td>
-      <td data-label="Aksi"><div class="row-actions"><button class="icon-btn" data-delete="${meeting.id}" title="Hapus meeting" aria-label="Hapus">✕</button></div></td>
+      <td data-label="Aksi"><div class="row-actions">${meeting.status === 'Completed' ? `<button class="icon-btn archive-btn" data-archive="${meeting.id}" title="Arsipkan meeting" aria-label="Arsipkan meeting">⇩</button>` : ''}<button class="icon-btn" data-delete="${meeting.id}" title="Hapus meeting" aria-label="Hapus">✕</button></div></td>
     </tr>`).join('');
   document.getElementById('emptyState').hidden = visible.length !== 0;
   document.getElementById('rowCount').textContent = `${visible.length} dari ${total} data`;
@@ -38,6 +38,31 @@ export function renderTable(visible, total) {
     const target = document.querySelector(`tr[data-id="${id}"] [data-field="${field}"]`);
     if (target) target.focus();
   }
+}
+
+export function renderArchiveTable(visible, total) {
+  document.getElementById('archiveRows').innerHTML = visible.map((meeting, index) => `
+    <tr data-id="${meeting.id}">
+      <td data-label="No.">${String(index + 1).padStart(2, '0')}</td>
+      <td data-label="Tanggal">${escapeHtml(meeting.date)}</td>
+      <td data-label="Hari" style="color:var(--muted);white-space:nowrap">${escapeHtml(dayName(meeting.date))}</td>
+      <td data-label="Jam">${escapeHtml(meeting.time)}</td>
+      <td data-label="Agenda" class="agenda-cell">${escapeHtml(meeting.agenda)}</td>
+      <td data-label="Peserta">${escapeHtml(meeting.people)}</td>
+      <td data-label="Lokasi">${escapeHtml(meeting.place)}</td>
+      <td data-label="Status"><span class="status ${statusClass(meeting.status)} archive-status">${escapeHtml(meeting.status)}</span></td>
+      <td data-label="Catatan">${escapeHtml(meeting.notes)}</td>
+      <td data-label="Aksi"><div class="row-actions"><button class="icon-btn restore-btn" data-unarchive="${meeting.id}" title="Kembalikan ke daftar meeting" aria-label="Kembalikan meeting">↩</button></div></td>
+    </tr>`).join('');
+  document.getElementById('archiveEmpty').hidden = visible.length !== 0;
+  document.getElementById('archiveRowCount').textContent = `${visible.length} dari ${total} data`;
+}
+
+export function initArchiveTable(handlers) {
+  document.getElementById('archiveRows').addEventListener('click', event => {
+    const id = event.target.dataset.unarchive;
+    if (id !== undefined) handlers.onUnarchive(Number(id));
+  });
 }
 
 export function initTable(handlers) {
@@ -86,6 +111,11 @@ export function initTable(handlers) {
           onSave: handlers.onEdit,
         });
       }
+      return;
+    }
+    const archiveId = event.target.dataset.archive;
+    if (archiveId !== undefined) {
+      handlers.onArchive(Number(archiveId));
       return;
     }
     const id = event.target.dataset.delete;

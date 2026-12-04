@@ -1,5 +1,5 @@
 import {
-  createMeeting, deleteMeeting, getMeeting, listMeetings, updateMeeting,
+  createMeeting, deleteMeeting, getMeeting, listMeetings, setMeetingArchived, updateMeeting,
 } from './db.js';
 import { HttpError, parseId, readJson, sendJson } from './http.js';
 
@@ -41,12 +41,22 @@ function normalize(payload, { partial = false } = {}) {
 
 async function route(req, res, url) {
   const segments = url.pathname.split('/').filter(Boolean);
-  if (segments[0] !== 'api' || segments[1] !== 'meetings' || segments.length > 3) {
+  if (segments[0] !== 'api' || segments[1] !== 'meetings' || segments.length > 4) {
     return sendJson(res, 404, { error: 'Endpoint tidak ditemukan' });
   }
 
   const id = parseId(segments[2], 'ID meeting');
   const method = req.method;
+
+  if (segments[3] !== undefined) {
+    if (segments[3] !== 'archive' && segments[3] !== 'unarchive') {
+      return sendJson(res, 404, { error: 'Endpoint tidak ditemukan' });
+    }
+    if (method !== 'POST') return sendJson(res, 405, { error: 'Metode tidak diizinkan' });
+    const meeting = setMeetingArchived(id, segments[3] === 'archive');
+    if (!meeting) return sendJson(res, 404, { error: 'Meeting tidak ditemukan' });
+    return sendJson(res, 200, meeting);
+  }
 
   if (method === 'GET') {
     if (id === null) return sendJson(res, 200, listMeetings());

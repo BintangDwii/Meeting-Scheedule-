@@ -68,6 +68,11 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_activities_date ON activities(date);
 `);
 
+const meetingColumns = db.prepare('PRAGMA table_info(meetings)').all();
+if (!meetingColumns.some(column => column.name === 'archived')) {
+  db.exec('ALTER TABLE meetings ADD COLUMN archived INTEGER NOT NULL DEFAULT 0');
+}
+
 const samples = [
   {
     date: '2026-11-28', time: '10:00', agenda: 'Evaluasi Operasional',
@@ -177,7 +182,7 @@ if (db.prepare('SELECT COUNT(*) AS count FROM activities').get().count === 0) {
   }
 }
 
-const PUBLIC_COLUMNS = 'id, date, time, agenda, people, place, status, notes';
+const PUBLIC_COLUMNS = 'id, date, time, agenda, people, place, status, notes, archived';
 const EDITABLE_COLUMNS = ['date', 'time', 'agenda', 'people', 'place', 'status', 'notes'];
 
 export function listMeetings() {
@@ -216,6 +221,15 @@ export function deleteMeeting(id) {
   if (!existing) return null;
   db.prepare('DELETE FROM meetings WHERE id = ?').run(id);
   return existing;
+}
+
+export function setMeetingArchived(id, archived) {
+  const existing = getMeeting(id);
+  if (!existing) return null;
+  db.prepare(`
+    UPDATE meetings SET archived = ?, updated_at = datetime('now') WHERE id = ?
+  `).run(archived ? 1 : 0, id);
+  return getMeeting(id);
 }
 
 const INVENTORY_COLUMNS = `

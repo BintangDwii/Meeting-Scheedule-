@@ -24,6 +24,8 @@ export const meetingsApi = {
   create: data => request('/meetings', { method: 'POST', body: JSON.stringify(data) }),
   update: (id, patch) => request(`/meetings/${id}`, { method: 'PUT', body: JSON.stringify(patch) }),
   remove: id => request(`/meetings/${id}`, { method: 'DELETE' }),
+  archive: id => request(`/meetings/${id}/archive`, { method: 'POST' }),
+  unarchive: id => request(`/meetings/${id}/unarchive`, { method: 'POST' }),
 };
 
 export const inventoryApi = {

@@ -1,6 +1,6 @@
 import { showToast } from './toast.js';
 import { store } from './store.js';
-import { renderTable, initTable } from './ui/table.js';
+import { renderTable, initTable, renderArchiveTable, initArchiveTable } from './ui/table.js';
 import { renderStats } from './ui/stats.js';
 import { initModal, openMeetingModal } from './ui/modal.js';
 import { initCalendar } from './calendar/index.js';
@@ -13,7 +13,7 @@ import { initTheme } from './theme.js';
 import { exportMeetingsOds, exportMeetingsPdf } from './export/index.js';
 
 const $ = id => document.getElementById(id);
-const SEARCH_BY_TAB = { meetings: 'searchInput', inventory: 'invSearch', activities: 'actSearch' };
+const SEARCH_BY_TAB = { meetings: 'searchInput', archive: 'archiveSearch', inventory: 'invSearch', activities: 'actSearch' };
 let refreshCalendar = () => {};
 let activeTab = 'meetings';
 
@@ -42,13 +42,21 @@ function renderAll() {
       $('emptyAddBtn').addEventListener('click', () => openMeetingModal());
     }
   }
+
+  const archiveVisible = store.visibleArchived();
+  renderArchiveTable(archiveVisible, store.archived.length);
+  const archiveEmpty = $('archiveEmpty');
+  if (!archiveEmpty.hidden) {
+    archiveEmpty.textContent = store.archiveQuery
+      ? 'Tidak ada hasil untuk pencarian ini.'
+      : 'Belum ada meeting yang diarsipkan. Ubah status meeting menjadi Completed untuk dapat mengarsipkannya.';
+  }
 }
 
 async function handleUpdate(id, field, value) {
   try {
     await store.update(id, { [field]: value });
-    if (field === 'status') renderStats(store.meetings);
-    if (field === 'agenda' || field === 'notes') renderAll();
+    if (field === 'status' || field === 'agenda' || field === 'notes') renderAll();
     refreshCalendar();
   } catch (error) {
     showToast(error.message, true);
@@ -76,6 +84,53 @@ async function handleDelete(id) {
     });
   } catch (error) {
     showToast(error.message, true);
+  }
+}
+
+async function handleArchive(id) {
+  const meeting = store.meetings.find(item => item.id === id);
+  if (!meeting) return;
+  if (!confirm(`Arsipkan meeting "${meeting.agenda}"?`)) return;
+  try {
+    await store.archive(id);
+    renderAll();
+    refreshCalendar();
+    showToast('Meeting diarsipkan', {
+      action: {
+        label: 'Urungkan',
+        onClick: async () => {
+          await store.unarchive(id);
+          renderAll();
+          refreshCalendar();
+        },
+      },
+    });
+  } catch (error) {
+    showToast(error.message, true);
+    renderAll();
+  }
+}
+
+async function handleUnarchive(id) {
+  const meeting = store.archived.find(item => item.id === id);
+  if (!meeting) return;
+  try {
+    await store.unarchive(id);
+    renderAll();
+    refreshCalendar();
+    showToast('Meeting dikembalikan ke daftar', {
+      action: {
+        label: 'Urungkan',
+        onClick: async () => {
+          await store.archive(id);
+          renderAll();
+          refreshCalendar();
+        },
+      },
+    });
+  } catch (error) {
+    showToast(error.message, true);
+    renderAll();
   }
 }
 
@@ -130,6 +185,11 @@ function bindShell() {
     renderAll();
   });
   $('searchInput').addEventListener('input', applySearch);
+  const applyArchiveSearch = debounce(() => {
+    store.archiveQuery = $('archiveSearch').value;
+    renderAll();
+  });
+  $('archiveSearch').addEventListener('input', applyArchiveSearch);
   $('statusFilter').addEventListener('change', event => {
     store.status = event.target.value;
     renderAll();
@@ -171,9 +231,11 @@ async function bootstrap() {
     onUpdate: handleUpdate,
     onEdit: handleUpdate,
     onDelete: handleDelete,
+    onArchive: handleArchive,
     onRender: renderAll,
     onStats: () => renderStats(store.meetings),
   });
+  initArchiveTable({ onUnarchive: handleUnarchive });
   initModal(handleCreate);
 
   let inventoryReady = false;
