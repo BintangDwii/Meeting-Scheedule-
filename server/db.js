@@ -120,6 +120,59 @@ if (!db.prepare('SELECT 1 FROM schema_migrations WHERE name = ?').get(supplierMi
   }
 }
 
+const todoSamples = [
+  ['2026-11-25', 'Info Supplier Beras', 'Beras', '', 0],
+  ['2026-11-27', 'Info Supplier Daging', 'Daging', '', 0],
+  ['2026-12-01', 'Info Supplier Beras', 'Beras', '', 0],
+  ['2026-12-03', 'Info Supplier Daging', 'Daging', '', 0],
+  ['2026-12-09', 'Info Supplier Daging', 'Daging', '', 0],
+  ['2026-12-10', 'Info Supplier Beras', 'Beras', '', 0],
+  ['2026-12-16', 'Info Supplier Daging', 'Daging', '', 0],
+  ['2026-12-18', 'Info Supplier Beras', 'Beras', '', 0],
+  ['2026-12-22', 'Info Supplier Daging', 'Daging', '', 0],
+  ['2026-12-26', 'Info Supplier Beras', 'Beras', '', 0],
+  ['2026-12-28', 'Info Supplier Daging', 'Daging', '', 0],
+  ['2027-01-03', 'Info Supplier Daging', 'Daging', '', 0],
+  ['2027-01-04', 'Info Supplier Beras', 'Beras', '', 0],
+  ['2027-01-09', 'Info Supplier Daging', 'Daging', '', 0],
+  ['2027-01-12', 'Info Supplier Beras', 'Beras', '', 0],
+  ['2027-01-15', 'Info Supplier Daging', 'Daging', '', 0],
+  ['2027-01-20', 'Info Supplier Beras', 'Beras', '', 0],
+  ['2027-01-21', 'Info Supplier Daging', 'Daging', '', 0],
+  ['2027-01-27', 'Info Supplier Daging', 'Daging', '', 0],
+  ['2027-01-29', 'Info Supplier Beras', 'Beras', '', 0],
+  ['2027-02-03', 'Info Supplier Daging', 'Daging', '', 0],
+  ['2027-02-06', 'Info Supplier Beras', 'Beras', '', 0],
+  ['2027-02-09', 'Info Supplier Daging', 'Daging', '', 0],
+  ['2027-02-14', 'Info Supplier Beras', 'Beras', '', 0],
+  ['2027-02-15', 'Info Supplier Daging', 'Daging', '', 0],
+  ['2027-02-21', 'Info Supplier Daging', 'Daging', '', 0],
+  ['2027-02-23', 'Info Supplier Beras', 'Beras', '', 0],
+  ['2027-02-27', 'Info Supplier Daging', 'Daging', '', 0],
+];
+
+const todoSeed = 'supplier-todo-seed-v1';
+if (!db.prepare('SELECT 1 FROM schema_migrations WHERE name = ?').get(todoSeed)) {
+  const insertTodo = db.prepare(`
+    INSERT INTO todos (date, title, item, notes, done)
+    SELECT ?, ?, ?, ?, ?
+    WHERE NOT EXISTS (
+      SELECT 1 FROM todos WHERE date = ? AND item = ?
+    )
+  `);
+  db.exec('BEGIN');
+  try {
+    for (const [date, title, item, notes, done] of todoSamples) {
+      insertTodo.run(date, title, item, notes, done, date, item);
+    }
+    db.prepare('INSERT INTO schema_migrations (name) VALUES (?)').run(todoSeed);
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+}
+
 const samples = [
   {
     date: '2026-11-28', time: '10:00', agenda: 'Evaluasi Operasional',

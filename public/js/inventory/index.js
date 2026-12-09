@@ -2,13 +2,15 @@ import { showToast } from '../toast.js';
 import { debounce, escapeHtml } from '../utils.js';
 import { withLoading } from '../ui/loading.js';
 import { inventoryStore } from './store.js';
-import { renderTables, renderSummary, renderTrend, initInventoryTableEvents } from './render.js';
+import { renderTables, renderSummary, renderTrend, initInventoryTableEvents, initInventoryTrendEvents } from './render.js';
 import { initInventoryModal } from './modal.js';
 import { exportInventoryOds, exportInventoryPdf } from '../export/index.js';
 
 let activeMonth = '';
+let activeDate = '';
 let modalReady = false;
 let bound = false;
+let trendChart = null;
 
 function todayMonth() {
   const now = new Date();
@@ -30,8 +32,15 @@ function updateMonthLabel() {
   document.getElementById('invMonthLabel').textContent = activeMonth ? monthLabel(activeMonth) : 'SEMUA BULAN';
 }
 
+function clearDateFilter() {
+  if (!activeDate) return;
+  activeDate = '';
+  trendChart?.clear();
+}
+
 async function setMonth(month) {
   activeMonth = month;
+  clearDateFilter();
   updateMonthLabel();
   await load();
 }
@@ -62,19 +71,43 @@ function setupItems() {
   }
 }
 
+function clearDateFilterAndRender() {
+  if (!activeDate) return;
+  clearDateFilter();
+  render();
+}
+
+function handleSelectDate(date) {
+  activeDate = activeDate === date ? '' : date;
+  render();
+  return activeDate;
+}
+
 function render() {
-  const visible = inventoryStore.visible(currentQuery(), currentItem());
+  let visible = inventoryStore.visible(currentQuery(), currentItem());
+  if (activeDate) visible = visible.filter(entry => entry.date === activeDate);
   renderTables(visible, inventoryStore.items, inventoryStore.entries.length);
   renderSummary(inventoryStore.entries, inventoryStore.items);
-  renderTrend(inventoryStore.entries);
+  renderTrend(inventoryStore.entries, activeDate);
+
+  const chip = document.getElementById('invDateChip');
+  chip.hidden = !activeDate;
+  chip.innerHTML = activeDate
+    ? `Tanggal ${escapeHtml(activeDate)} <span aria-hidden="true">&times;</span>`
+    : '';
 
   const empty = document.getElementById('invEmpty');
   if (!empty.hidden) {
-    const label = activeMonth ? 'Bulan ini' : 'Semua bulan';
-    empty.innerHTML = `Belum ada entri ${label}. <button type="button" class="link-btn" id="invEmptyAdd">Tambah entri</button>`;
-    document.getElementById('invEmptyAdd').addEventListener('click', () => {
-      document.getElementById('invAddBtn').click();
-    });
+    if (activeDate) {
+      empty.innerHTML = `Tidak ada catatan untuk ${escapeHtml(activeDate)}. <button type="button" class="link-btn" id="invClearDate">Hapus filter tanggal</button>`;
+      document.getElementById('invClearDate').addEventListener('click', clearDateFilterAndRender);
+    } else {
+      const label = activeMonth ? 'Bulan ini' : 'Semua bulan';
+      empty.innerHTML = `Belum ada entri ${label}. <button type="button" class="link-btn" id="invEmptyAdd">Tambah entri</button>`;
+      document.getElementById('invEmptyAdd').addEventListener('click', () => {
+        document.getElementById('invAddBtn').click();
+      });
+    }
   }
 }
 
@@ -169,6 +202,44 @@ function handleExport() {
   showToast('File CSV berhasil diekspor');
 }
 
+function bindExportMenu() {
+  const trigger = document.getElementById('invExportBtn');
+  const menu = document.getElementById('invExportOptions');
+  const wrapper = document.getElementById('invExportMenu');
+
+  function close() {
+    menu.hidden = true;
+    trigger.setAttribute('aria-expanded', 'false');
+  }
+
+  trigger.addEventListener('click', () => {
+    const open = menu.hidden;
+    menu.hidden = !open;
+    trigger.setAttribute('aria-expanded', String(open));
+  });
+
+  menu.addEventListener('click', event => {
+    const format = event.target.dataset.export;
+    if (!format) return;
+    if (format === 'csv') handleExport();
+    else if (format === 'ods') exportInventoryOds(currentQuery(), currentItem());
+    else if (format === 'pdf') exportInventoryPdf(currentQuery(), currentItem());
+    close();
+    trigger.focus();
+  });
+
+  document.addEventListener('click', event => {
+    if (!menu.hidden && !wrapper.contains(event.target)) close();
+  });
+
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !menu.hidden) {
+      close();
+      trigger.focus();
+    }
+  });
+}
+
 function bindFilters() {
   const applySearch = debounce(() => render());
   document.getElementById('invSearch').addEventListener('input', applySearch);
@@ -176,9 +247,8 @@ function bindFilters() {
   document.getElementById('invPrev').addEventListener('click', () => shiftMonth(-1));
   document.getElementById('invNext').addEventListener('click', () => shiftMonth(1));
   document.getElementById('invAllMonths').addEventListener('click', () => setMonth(''));
-  document.getElementById('invExportBtn').addEventListener('click', handleExport);
-  document.getElementById('invExportOdsBtn').addEventListener('click', () => exportInventoryOds(currentQuery(), currentItem()));
-  document.getElementById('invExportPdfBtn').addEventListener('click', () => exportInventoryPdf(currentQuery(), currentItem()));
+  document.getElementById('invDateChip').addEventListener('click', clearDateFilterAndRender);
+  bindExportMenu();
 }
 
 export async function initInventory() {
@@ -189,6 +259,7 @@ export async function initInventory() {
       onAlert: handleAlert,
       onRender: render,
     });
+    trendChart = initInventoryTrendEvents({ onSelectDate: handleSelectDate });
     bindFilters();
     bound = true;
     activeMonth = todayMonth();
