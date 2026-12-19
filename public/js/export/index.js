@@ -8,6 +8,12 @@ import { buildPdf } from './pdf.js';
 
 const meetingHeaders = ['No.', 'Tanggal', 'Hari', 'Jam', 'Agenda Meeting', 'Peserta', 'Lokasi / Link', 'Status', 'Catatan'];
 const inventoryHeaders = ['Tanggal', 'Stock (kg)', 'Pagi (kg)', 'Sore (kg)', 'Sisa (kg)', 'Restock (kg)', 'Catatan', 'Alert'];
+const inventoryPdfColumns = [
+  { label: inventoryHeaders[0], width: 70 }, { label: inventoryHeaders[1], width: 60 },
+  { label: inventoryHeaders[2], width: 55 }, { label: inventoryHeaders[3], width: 55 },
+  { label: inventoryHeaders[4], width: 55 }, { label: inventoryHeaders[5], width: 65 },
+  { label: inventoryHeaders[6], width: 150 },
+];
 
 function download(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -18,6 +24,13 @@ function download(blob, filename) {
   URL.revokeObjectURL(url);
 }
 
+function downloadCsv(lines, filename) {
+  const csv = '\uFEFF' + lines
+    .map(row => row.map(value => `"${String(value ?? '').replace(/"/g, '""')}"`).join(','))
+    .join('\r\n');
+  download(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), filename);
+}
+
 function meetingRows(rows = store.visible()) {
   return rows.map((meeting, index) => [
     String(index + 1).padStart(2, '0'), meeting.date, dayName(meeting.date), meeting.time,
@@ -25,13 +38,30 @@ function meetingRows(rows = store.visible()) {
   ]);
 }
 
+function inventoryRowData(entry) {
+  return [
+    entry.date, entry.stock_kg, entry.usage_am_kg, entry.usage_pm_kg,
+    entry.sisa_kg, entry.restock_kg, entry.note, entry.alert ? 'info supplier' : '',
+  ];
+}
+
+function inventoryOdsCells(row) {
+  return [
+    textCell(row[0]), numberCell(row[1]), numberCell(row[2]), numberCell(row[3]),
+    numberCell(row[4]), numberCell(row[5]), textCell(row[6]), textCell(row[7]),
+  ];
+}
+
+function selectedByItem(entries) {
+  return inventoryStore.items
+    .map(item => ({ item, rows: entries.filter(entry => entry.item_id === item.id) }))
+    .filter(group => group.rows.length > 0);
+}
+
 function inventoryRows(item, query = '', itemId = '') {
   return inventoryStore.visible(query, itemId)
     .filter(entry => entry.item_id === item.id)
-    .map(entry => [
-      entry.date, entry.stock_kg, entry.usage_am_kg, entry.usage_pm_kg,
-      entry.sisa_kg, entry.restock_kg, entry.note, entry.alert ? 'info supplier' : '',
-    ]);
+    .map(inventoryRowData);
 }
 
 export function exportMeetingsOds(data = store.visible()) {
@@ -61,10 +91,7 @@ export function exportInventoryOds(query = '', itemId = '') {
     name: item.name,
     rows: [
       inventoryHeaders.map(textCell),
-      ...inventoryRows(item, query, itemId).map(row => [
-        textCell(row[0]), numberCell(row[1]), numberCell(row[2]), numberCell(row[3]),
-        numberCell(row[4]), numberCell(row[5]), textCell(row[6]), textCell(row[7]),
-      ]),
+      ...inventoryRows(item, query, itemId).map(inventoryOdsCells),
     ],
   }));
   download(buildOds(sheets), 'inventori.ods');
@@ -72,18 +99,47 @@ export function exportInventoryOds(query = '', itemId = '') {
 }
 
 export function exportInventoryPdf(query = '', itemId = '') {
-  const columns = [
-    { label: inventoryHeaders[0], width: 70 }, { label: inventoryHeaders[1], width: 60 },
-    { label: inventoryHeaders[2], width: 55 }, { label: inventoryHeaders[3], width: 55 },
-    { label: inventoryHeaders[4], width: 55 }, { label: inventoryHeaders[5], width: 65 },
-    { label: inventoryHeaders[6], width: 150 },
-  ];
   const tables = inventoryStore.items.map(item => ({
     title: `Stock ${item.name}`,
-    columns,
+    columns: inventoryPdfColumns,
     rows: inventoryRows(item, query, itemId).map(row => row.slice(0, 7)),
   }));
   download(buildPdf({ title: 'Stock Dewata Shelter', tables }), 'inventori.pdf');
+  showToast('File PDF berhasil diekspor');
+}
+
+export function exportInventorySelectedCsv(entries = []) {
+  const headers = ['Tanggal', 'Item', 'Stock (kg)', 'Pagi (kg)', 'Sore (kg)', 'Sisa (kg)', 'Restock (kg)', 'Catatan', 'Alert'];
+  const lines = [
+    headers,
+    ...entries.map(entry => [
+      entry.date, entry.item_name, entry.stock_kg, entry.usage_am_kg, entry.usage_pm_kg,
+      entry.sisa_kg, entry.restock_kg, entry.note, entry.alert ? 'info supplier' : '',
+    ]),
+  ];
+  downloadCsv(lines, 'inventori-terpilih.csv');
+  showToast('File CSV berhasil diekspor');
+}
+
+export function exportInventorySelectedOds(entries = []) {
+  const sheets = selectedByItem(entries).map(({ item, rows }) => ({
+    name: item.name,
+    rows: [
+      inventoryHeaders.map(textCell),
+      ...rows.map(entry => inventoryOdsCells(inventoryRowData(entry))),
+    ],
+  }));
+  download(buildOds(sheets), 'inventori-terpilih.ods');
+  showToast('File ODS berhasil diekspor');
+}
+
+export function exportInventorySelectedPdf(entries = []) {
+  const tables = selectedByItem(entries).map(({ item, rows }) => ({
+    title: `Stock ${item.name}`,
+    columns: inventoryPdfColumns,
+    rows: rows.map(inventoryRowData).map(row => row.slice(0, 7)),
+  }));
+  download(buildPdf({ title: 'Stock Dewata Shelter', tables }), 'inventori-terpilih.pdf');
   showToast('File PDF berhasil diekspor');
 }
 
@@ -96,10 +152,7 @@ function activityRows(query) {
 export function exportActivitiesCsv(query = '') {
   const headers = ['Tanggal', 'Kegiatan', 'Keterangan'];
   const lines = [headers, ...activityRows(query)];
-  const csv = '\uFEFF' + lines
-    .map(row => row.map(value => `"${String(value ?? '').replace(/"/g, '""')}"`).join(','))
-    .join('\r\n');
-  download(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), 'rangkuman-kegiatan.csv');
+  downloadCsv(lines, 'rangkuman-kegiatan.csv');
   showToast('File CSV berhasil diekspor');
 }
 

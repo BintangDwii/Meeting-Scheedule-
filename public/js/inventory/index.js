@@ -4,13 +4,20 @@ import { withLoading } from '../ui/loading.js';
 import { inventoryStore } from './store.js';
 import { renderTables, renderSummary, renderTrend, initInventoryTableEvents, initInventoryTrendEvents } from './render.js';
 import { initInventoryModal } from './modal.js';
-import { exportInventoryOds, exportInventoryPdf } from '../export/index.js';
+import {
+  exportInventoryOds,
+  exportInventoryPdf,
+  exportInventorySelectedCsv,
+  exportInventorySelectedOds,
+  exportInventorySelectedPdf,
+} from '../export/index.js';
 
 let activeMonth = '';
 let activeDate = '';
 let modalReady = false;
 let bound = false;
 let trendChart = null;
+const selectedIds = new Set();
 
 function todayMonth() {
   const now = new Date();
@@ -60,6 +67,56 @@ function currentItem() {
   return document.getElementById('invItemFilter').value;
 }
 
+function currentVisible() {
+  let visible = inventoryStore.visible(currentQuery(), currentItem());
+  if (activeDate) visible = visible.filter(entry => entry.date === activeDate);
+  return visible;
+}
+
+function currentSelection() {
+  return inventoryStore.entries.filter(entry => selectedIds.has(entry.id));
+}
+
+function pruneSelection() {
+  const valid = new Set(inventoryStore.entries.map(entry => entry.id));
+  for (const id of selectedIds) {
+    if (!valid.has(id)) selectedIds.delete(id);
+  }
+}
+
+function updateSelectionUi() {
+  const count = selectedIds.size;
+  const label = document.getElementById('invSelectedCount');
+  if (label) label.textContent = String(count);
+  document.querySelectorAll('#invExportOptions [data-export^="selected-"]')
+    .forEach(button => { button.disabled = count === 0; });
+  document.querySelectorAll('#inventoryGrid [data-select-all]').forEach(checkbox => {
+    const table = checkbox.closest('table');
+    const boxes = [...table.querySelectorAll('tbody [data-select]')];
+    boxes.forEach(box => {
+      box.checked = selectedIds.has(Number(box.dataset.select));
+    });
+    checkbox.checked = boxes.length > 0 && boxes.every(box => box.checked);
+    checkbox.indeterminate = !checkbox.checked && boxes.some(box => box.checked);
+  });
+}
+
+function handleSelect(id, checked) {
+  if (checked) selectedIds.add(id);
+  else selectedIds.delete(id);
+  updateSelectionUi();
+}
+
+function handleSelectAll(itemId, checked) {
+  currentVisible()
+    .filter(entry => entry.item_id === itemId)
+    .forEach(entry => {
+      if (checked) selectedIds.add(entry.id);
+      else selectedIds.delete(entry.id);
+    });
+  updateSelectionUi();
+}
+
 function setupItems() {
   const filter = document.getElementById('invItemFilter');
   filter.innerHTML = '<option value="">Semua item</option>' + inventoryStore.items
@@ -84,11 +141,10 @@ function handleSelectDate(date) {
 }
 
 function render() {
-  let visible = inventoryStore.visible(currentQuery(), currentItem());
-  if (activeDate) visible = visible.filter(entry => entry.date === activeDate);
-  renderTables(visible, inventoryStore.items, inventoryStore.entries.length);
+  renderTables(currentVisible(), inventoryStore.items, inventoryStore.entries.length, selectedIds);
   renderSummary(inventoryStore.entries, inventoryStore.items);
   renderTrend(inventoryStore.entries, activeDate);
+  updateSelectionUi();
 
   const chip = document.getElementById('invDateChip');
   chip.hidden = !activeDate;
@@ -114,6 +170,7 @@ function render() {
 async function load() {
   try {
     await withLoading(() => inventoryStore.load(currentMonth()));
+    pruneSelection();
     setupItems();
     render();
     return true;
@@ -141,6 +198,7 @@ async function handleDelete(id) {
   if (!confirm('Hapus entri stok ini?')) return;
   try {
     await inventoryStore.remove(id);
+    pruneSelection();
     render();
     showToast('Entri dihapus', {
       action: {
@@ -202,6 +260,17 @@ function handleExport() {
   showToast('File CSV berhasil diekspor');
 }
 
+function exportSelection(format) {
+  const rows = currentSelection();
+  if (!rows.length) {
+    showToast('Pilih entri terlebih dahulu', true);
+    return;
+  }
+  if (format === 'csv') exportInventorySelectedCsv(rows);
+  else if (format === 'ods') exportInventorySelectedOds(rows);
+  else if (format === 'pdf') exportInventorySelectedPdf(rows);
+}
+
 function bindExportMenu() {
   const trigger = document.getElementById('invExportBtn');
   const menu = document.getElementById('invExportOptions');
@@ -224,6 +293,7 @@ function bindExportMenu() {
     if (format === 'csv') handleExport();
     else if (format === 'ods') exportInventoryOds(currentQuery(), currentItem());
     else if (format === 'pdf') exportInventoryPdf(currentQuery(), currentItem());
+    else if (format.startsWith('selected-')) exportSelection(format.slice('selected-'.length));
     close();
     trigger.focus();
   });
@@ -257,6 +327,8 @@ export async function initInventory() {
       onUpdate: handleUpdate,
       onDelete: handleDelete,
       onAlert: handleAlert,
+      onSelect: handleSelect,
+      onSelectAll: handleSelectAll,
       onRender: render,
     });
     trendChart = initInventoryTrendEvents({ onSelectDate: handleSelectDate });

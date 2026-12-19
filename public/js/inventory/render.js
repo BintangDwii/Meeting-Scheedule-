@@ -44,10 +44,11 @@ function updateSisaBadge(row) {
   badge.className = `sisa-badge ${stockLevel(sisa)}`.trim();
 }
 
-function rowHtml(entry) {
+function rowHtml(entry, selectedIds) {
   const sisa = Number(entry.sisa_kg);
   const restock = Number(entry.restock_kg);
   return `<tr data-id="${entry.id}" class="${entry.alert ? 'alert-row' : ''}">
+    <td class="col-select"><input type="checkbox" class="row-check" data-select="${entry.id}"${selectedIds.has(entry.id) ? ' checked' : ''} aria-label="Pilih entri"></td>
     <td><input class="inv-date" type="date" data-field="date" value="${escapeHtml(entry.date)}" aria-label="Tanggal"></td>
     <td><input class="inv-num" type="number" min="0" step="0.001" data-field="stock_kg" value="${entry.stock_kg}" aria-label="Stock"></td>
     <td><input class="inv-num" type="number" min="0" step="0.001" data-field="usage_am_kg" value="${entry.usage_am_kg}" aria-label="Pagi"></td>
@@ -62,13 +63,14 @@ function rowHtml(entry) {
   </tr>`;
 }
 
-export function renderTables(visible, items, total) {
+export function renderTables(visible, items, total, selectedIds = new Set()) {
   const active = document.activeElement;
   const row = active?.closest?.('tr[data-id]');
   const focusKey = row && active.dataset?.field ? `${row.dataset.id}:${active.dataset.field}` : null;
 
   document.getElementById('inventoryGrid').innerHTML = items.map(item => {
     const rows = visible.filter(entry => entry.item_id === item.id);
+    const allChecked = rows.length > 0 && rows.every(entry => selectedIds.has(entry.id));
     return `<div class="inv-card">
       <div class="inv-card-head">
         <span class="inv-card-title">${escapeHtml(item.name)}</span>
@@ -76,10 +78,11 @@ export function renderTables(visible, items, total) {
       </div>
       <div class="table-wrap"><table class="inv-table">
         <thead><tr>
+          <th class="col-select"><input type="checkbox" class="row-check" data-select-all="${item.id}"${allChecked ? ' checked' : ''} aria-label="Pilih semua entri ${escapeHtml(item.name)}"></th>
           <th>Tanggal</th><th>Stock (kg)</th><th>Pagi</th><th>Sore</th>
           <th>Sisa</th><th>Restock</th><th>Catatan</th><th>Aksi</th>
         </tr></thead>
-        <tbody>${rows.map(rowHtml).join('')}</tbody>
+        <tbody>${rows.map(entry => rowHtml(entry, selectedIds)).join('')}</tbody>
       </table></div>
     </div>`;
   }).join('');
@@ -192,6 +195,16 @@ export function initInventoryTableEvents(handlers) {
   });
 
   grid.addEventListener('change', event => {
+    const selectId = event.target.dataset.select;
+    if (selectId !== undefined) {
+      handlers.onSelect(Number(selectId), event.target.checked);
+      return;
+    }
+    const selectAllId = event.target.dataset.selectAll;
+    if (selectAllId !== undefined) {
+      handlers.onSelectAll(Number(selectAllId), event.target.checked);
+      return;
+    }
     const field = event.target.dataset.field;
     if (!field) return;
     const row = event.target.closest('tr[data-id]');

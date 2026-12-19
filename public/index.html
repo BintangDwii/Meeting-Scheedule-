@@ -262,6 +262,11 @@
                 <button type="button" role="menuitem" data-export="csv">CSV</button>
                 <button type="button" role="menuitem" data-export="ods">ODS</button>
                 <button type="button" role="menuitem" data-export="pdf">PDF</button>
+                <div class="export-divider" role="separator"></div>
+                <div class="export-group-label">Export Terpilih (<span id="invSelectedCount">0</span>)</div>
+                <button type="button" role="menuitem" data-export="selected-csv" disabled>Terpilih · CSV</button>
+                <button type="button" role="menuitem" data-export="selected-ods" disabled>Terpilih · ODS</button>
+                <button type="button" role="menuitem" data-export="selected-pdf" disabled>Terpilih · PDF</button>
               </div>
             </div>
             <button class="btn-primary" id="invAddBtn"><svg class="icon"><use href="#i-add-entry"></use></svg> Tambah Entri</button>
