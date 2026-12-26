@@ -63,36 +63,70 @@ function rowHtml(entry, selectedIds) {
   </tr>`;
 }
 
-export function renderTables(visible, items, total, selectedIds = new Set()) {
+function tableHtml(item, rows, selectedIds, tableClass = 'inv-table') {
+  const allChecked = rows.length > 0 && rows.every(entry => selectedIds.has(entry.id));
+  return `<table class="${tableClass}">
+    <thead><tr>
+      <th class="col-select"><input type="checkbox" class="row-check" data-select-all="${item.id}"${allChecked ? ' checked' : ''} aria-label="Pilih semua entri ${escapeHtml(item.name)}"></th>
+      <th>Tanggal</th><th>Stock (kg)</th><th>Pagi</th><th>Sore</th>
+      <th>Sisa</th><th>Restock</th><th>Catatan</th><th>Aksi</th>
+    </tr></thead>
+    <tbody>${rows.map(entry => rowHtml(entry, selectedIds)).join('')}</tbody>
+  </table>`;
+}
+
+function focusKeyIn(container) {
   const active = document.activeElement;
   const row = active?.closest?.('tr[data-id]');
-  const focusKey = row && active.dataset?.field ? `${row.dataset.id}:${active.dataset.field}` : null;
+  return row && active.dataset?.field && container.contains(row)
+    ? `${row.dataset.id}:${active.dataset.field}`
+    : null;
+}
 
-  document.getElementById('inventoryGrid').innerHTML = items.map(item => {
+function restoreFocus(container, focusKey) {
+  if (!focusKey) return;
+  const [id, field] = focusKey.split(':');
+  container.querySelector(`tr[data-id="${id}"] [data-field="${field}"]`)?.focus();
+}
+
+export function renderTables(visible, items, total, selectedIds = new Set()) {
+  const grid = document.getElementById('inventoryGrid');
+  const focusKey = focusKeyIn(grid);
+
+  grid.innerHTML = items.map(item => {
     const rows = visible.filter(entry => entry.item_id === item.id);
-    const allChecked = rows.length > 0 && rows.every(entry => selectedIds.has(entry.id));
     return `<div class="inv-card">
       <div class="inv-card-head">
-        <span class="inv-card-title">${escapeHtml(item.name)}</span>
-        <span class="inv-card-meta">${rows.length} entri</span>
+        <div class="inv-card-heading">
+          <span class="inv-card-title">${escapeHtml(item.name)}</span>
+          <span class="inv-card-meta">${rows.length} entri</span>
+        </div>
+        <button class="btn-light inv-expand-btn" type="button" data-expand="${item.id}" title="Buka tabel penuh ${escapeHtml(item.name)}" aria-label="Buka tabel penuh ${escapeHtml(item.name)}">⤢ Tabel Penuh</button>
       </div>
-      <div class="table-wrap"><table class="inv-table">
-        <thead><tr>
-          <th class="col-select"><input type="checkbox" class="row-check" data-select-all="${item.id}"${allChecked ? ' checked' : ''} aria-label="Pilih semua entri ${escapeHtml(item.name)}"></th>
-          <th>Tanggal</th><th>Stock (kg)</th><th>Pagi</th><th>Sore</th>
-          <th>Sisa</th><th>Restock</th><th>Catatan</th><th>Aksi</th>
-        </tr></thead>
-        <tbody>${rows.map(entry => rowHtml(entry, selectedIds)).join('')}</tbody>
-      </table></div>
+      <div class="table-wrap">${tableHtml(item, rows, selectedIds)}</div>
     </div>`;
   }).join('');
   document.getElementById('invEmpty').hidden = visible.length !== 0;
   document.getElementById('invRowCount').textContent = `${visible.length} dari ${total} data`;
 
-  if (focusKey) {
-    const [id, field] = focusKey.split(':');
-    document.querySelector(`tr[data-id="${id}"] [data-field="${field}"]`)?.focus();
-  }
+  restoreFocus(grid, focusKey);
+}
+
+export function renderFullTable(item, rows, selectedIds = new Set()) {
+  const container = document.getElementById('invFullTable');
+  const focusKey = focusKeyIn(container);
+  const scrollTop = container.scrollTop;
+
+  document.getElementById('invFullTitle').textContent = `Tabel Penuh · ${item.name}`;
+  document.getElementById('invFullMeta').textContent = `${rows.length} entri · klik kolom untuk mengedit`;
+  container.innerHTML = tableHtml(item, rows, selectedIds, 'inv-table inv-table-full');
+  container.hidden = rows.length === 0;
+  const empty = document.getElementById('invFullEmpty');
+  empty.hidden = rows.length !== 0;
+  document.getElementById('invFullRowCount').textContent = `${rows.length} data`;
+
+  container.scrollTop = scrollTop;
+  restoreFocus(container, focusKey);
 }
 
 export function renderTrend(entries, activeDate = '') {
@@ -176,9 +210,10 @@ export function renderSummary(entries, items) {
 }
 
 export function initInventoryTableEvents(handlers) {
-  const grid = document.getElementById('inventoryGrid');
+  const inInventoryTable = target => Boolean(target.closest?.('#inventoryGrid, #invFullTable'));
 
-  grid.addEventListener('input', event => {
+  document.addEventListener('input', event => {
+    if (!inInventoryTable(event.target)) return;
     const field = event.target.dataset.field;
     if (!field) return;
     const row = event.target.closest('tr[data-id]');
@@ -194,7 +229,8 @@ export function initInventoryTableEvents(handlers) {
     }, SAVE_DELAY));
   });
 
-  grid.addEventListener('change', event => {
+  document.addEventListener('change', event => {
+    if (!inInventoryTable(event.target)) return;
     const selectId = event.target.dataset.select;
     if (selectId !== undefined) {
       handlers.onSelect(Number(selectId), event.target.checked);
@@ -217,7 +253,13 @@ export function initInventoryTableEvents(handlers) {
     if (field === 'date') handlers.onRender();
   });
 
-  grid.addEventListener('click', event => {
+  document.addEventListener('click', event => {
+    if (!inInventoryTable(event.target)) return;
+    const expandId = event.target.dataset.expand;
+    if (expandId !== undefined) {
+      handlers.onExpand(Number(expandId));
+      return;
+    }
     const alertId = event.target.dataset.alert;
     if (alertId !== undefined) {
       handlers.onAlert(Number(alertId));

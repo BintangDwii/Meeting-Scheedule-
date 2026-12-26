@@ -2,7 +2,7 @@ import { showToast } from '../toast.js';
 import { debounce, escapeHtml } from '../utils.js';
 import { withLoading } from '../ui/loading.js';
 import { inventoryStore } from './store.js';
-import { renderTables, renderSummary, renderTrend, initInventoryTableEvents, initInventoryTrendEvents } from './render.js';
+import { renderTables, renderFullTable, renderSummary, renderTrend, initInventoryTableEvents, initInventoryTrendEvents } from './render.js';
 import { initInventoryModal } from './modal.js';
 import {
   exportInventoryOds,
@@ -17,6 +17,7 @@ let activeDate = '';
 let modalReady = false;
 let bound = false;
 let trendChart = null;
+let fullTableItemId = null;
 const selectedIds = new Set();
 
 function todayMonth() {
@@ -73,6 +74,40 @@ function currentVisible() {
   return visible;
 }
 
+function fullTableRows(itemId) {
+  return inventoryStore.visible(currentQuery(), '')
+    .filter(entry => entry.item_id === itemId && (!activeDate || entry.date === activeDate));
+}
+
+function openFullTable(itemId) {
+  const item = inventoryStore.items.find(entry => entry.id === itemId);
+  if (!item) return;
+  fullTableItemId = itemId;
+  document.getElementById('invFullBackdrop').classList.add('open');
+  renderFullTable(item, fullTableRows(itemId), selectedIds);
+  document.getElementById('invFullClose').focus();
+}
+
+function closeFullTable() {
+  if (fullTableItemId === null) return;
+  const itemId = fullTableItemId;
+  fullTableItemId = null;
+  document.getElementById('invFullBackdrop').classList.remove('open');
+  document.querySelector(`#inventoryGrid [data-expand="${itemId}"]`)?.focus();
+}
+
+function bindFullTable() {
+  const backdrop = document.getElementById('invFullBackdrop');
+  document.getElementById('invFullClose').addEventListener('click', closeFullTable);
+  document.getElementById('invFullCloseFoot').addEventListener('click', closeFullTable);
+  backdrop.addEventListener('click', event => {
+    if (event.target === backdrop) closeFullTable();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && fullTableItemId !== null) closeFullTable();
+  });
+}
+
 function currentSelection() {
   return inventoryStore.entries.filter(entry => selectedIds.has(entry.id));
 }
@@ -90,7 +125,7 @@ function updateSelectionUi() {
   if (label) label.textContent = String(count);
   document.querySelectorAll('#invExportOptions [data-export^="selected-"]')
     .forEach(button => { button.disabled = count === 0; });
-  document.querySelectorAll('#inventoryGrid [data-select-all]').forEach(checkbox => {
+  document.querySelectorAll('#inventoryGrid [data-select-all], #invFullTable [data-select-all]').forEach(checkbox => {
     const table = checkbox.closest('table');
     const boxes = [...table.querySelectorAll('tbody [data-select]')];
     boxes.forEach(box => {
@@ -142,6 +177,11 @@ function handleSelectDate(date) {
 
 function render() {
   renderTables(currentVisible(), inventoryStore.items, inventoryStore.entries.length, selectedIds);
+  const fullItem = fullTableItemId === null
+    ? null
+    : inventoryStore.items.find(entry => entry.id === fullTableItemId);
+  if (fullItem) renderFullTable(fullItem, fullTableRows(fullItem.id), selectedIds);
+  else if (fullTableItemId !== null) closeFullTable();
   renderSummary(inventoryStore.entries, inventoryStore.items);
   renderTrend(inventoryStore.entries, activeDate);
   updateSelectionUi();
@@ -329,10 +369,12 @@ export async function initInventory() {
       onAlert: handleAlert,
       onSelect: handleSelect,
       onSelectAll: handleSelectAll,
+      onExpand: openFullTable,
       onRender: render,
     });
     trendChart = initInventoryTrendEvents({ onSelectDate: handleSelectDate });
     bindFilters();
+    bindFullTable();
     bound = true;
     activeMonth = todayMonth();
     updateMonthLabel();
