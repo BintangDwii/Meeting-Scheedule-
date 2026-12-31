@@ -12,6 +12,11 @@ const isNewDatabase = !existsSync(dbPath);
 
 export const db = new DatabaseSync(dbPath);
 
+export const DOG_ROOMS = ['Kamar 1', 'Kamar 2', 'Kamar 3', 'Kamar 4'];
+export const DOG_STATUSES = [
+  'Aktif', 'Masuk', 'Diadopsi', 'Mati', 'Pindah Kamar', 'Sakit / Perawatan', 'Keluar / Lepas',
+];
+
 db.exec(`
   PRAGMA journal_mode = WAL;
 
@@ -79,6 +84,32 @@ db.exec(`
   );
 
   CREATE INDEX IF NOT EXISTS idx_todos_date ON todos(date);
+
+  CREATE TABLE IF NOT EXISTS dogs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    room TEXT NOT NULL CHECK (room IN ('Kamar 1', 'Kamar 2', 'Kamar 3', 'Kamar 4')),
+    status TEXT NOT NULL DEFAULT 'Aktif'
+      CHECK (status IN ('Aktif', 'Masuk', 'Diadopsi', 'Mati', 'Pindah Kamar', 'Sakit / Perawatan', 'Keluar / Lepas')),
+    status_date TEXT NOT NULL DEFAULT (date('now')),
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_dogs_room_status ON dogs(room, status);
+
+  CREATE TABLE IF NOT EXISTS dog_status_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    dog_id INTEGER NOT NULL REFERENCES dogs(id) ON DELETE CASCADE,
+    status TEXT NOT NULL,
+    room TEXT NOT NULL,
+    date TEXT NOT NULL DEFAULT (date('now')),
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_dog_status_history_dog ON dog_status_history(dog_id, date, id);
 
   CREATE TABLE IF NOT EXISTS schema_migrations (
     name TEXT PRIMARY KEY,
@@ -444,6 +475,38 @@ if (db.prepare('SELECT COUNT(*) AS count FROM activities').get().count === 0) {
   }
 }
 
+const dogSeeds = [
+  ['Kamar 1', ['Mongki', 'cinta', 'Mes', 'Puti', 'Yanto', 'floky', 'buci', 'pangeran']],
+  ['Kamar 2', ['Bro', 'kubi', 'bleky', 'pipa', 'putra', 'manto', 'Baron', 'Marcel', 'scro pio', 'moci', 'Sina', 'Rosa', 'Nanda', 'Nita', 'meli', 'nea']],
+  ['Kamar 3', ['blue', 'pips', 'nia', 'sandro', 'marco', 'manto', 'Deby', 'virgo', 'marus', 'dragon', 'anjas', 'surti', 'Bumo', 'suby', 'permata', 'putra', 'marcellA', 'anjel', 'sela']],
+  ['Kamar 4', ['Bunga', 'Santi', 'mawar', 'Darius', 'kunti', 'mocia', 'zusam']],
+];
+
+const dogSeedMigration = 'dogs-seed-v1';
+if (!db.prepare('SELECT 1 FROM schema_migrations WHERE name = ?').get(dogSeedMigration)) {
+  const insertDog = db.prepare(`
+    INSERT INTO dogs (name, room, status, status_date, notes) VALUES (?, ?, 'Aktif', date('now'), '')
+  `);
+  const insertHistory = db.prepare(`
+    INSERT INTO dog_status_history (dog_id, status, room, date, note)
+    VALUES (?, 'Aktif', ?, date('now'), 'Data awal')
+  `);
+  db.exec('BEGIN');
+  try {
+    for (const [room, names] of dogSeeds) {
+      for (const name of names) {
+        const id = Number(insertDog.run(name, room).lastInsertRowid);
+        insertHistory.run(id, room);
+      }
+    }
+    db.prepare('INSERT INTO schema_migrations (name) VALUES (?)').run(dogSeedMigration);
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+}
+
 const PUBLIC_COLUMNS = 'id, date, time, agenda, people, place, status, notes, archived';
 const EDITABLE_COLUMNS = ['date', 'time', 'agenda', 'people', 'place', 'status', 'notes'];
 
@@ -668,5 +731,116 @@ export function deleteTodo(id) {
   const existing = getTodo(id);
   if (!existing) return null;
   db.prepare('DELETE FROM todos WHERE id = ?').run(id);
+  return existing;
+}
+
+const DOG_COLUMNS = 'id, name, room, status, status_date, notes';
+const DOG_EDITABLE = ['name', 'room', 'status', 'status_date', 'notes'];
+
+function dogCondition(filters) {
+  const conditions = [];
+  const values = [];
+  if (filters.room && DOG_ROOMS.includes(filters.room)) {
+    conditions.push('room = ?');
+    values.push(filters.room);
+  }
+  if (filters.status && DOG_STATUSES.includes(filters.status)) {
+    conditions.push('status = ?');
+    values.push(filters.status);
+  }
+  if (filters.q) {
+    conditions.push('(lower(name) LIKE ? OR lower(notes) LIKE ?)');
+    const term = `%${filters.q.toLowerCase()}%`;
+    values.push(term, term);
+  }
+  return { where: conditions.length ? `WHERE ${conditions.join(' AND ')}` : '', values };
+}
+
+export function listDogs(filters = {}) {
+  const { where, values } = dogCondition(filters);
+  return db.prepare(`
+    SELECT ${DOG_COLUMNS} FROM dogs ${where}
+    ORDER BY CASE room
+      WHEN 'Kamar 1' THEN 1 WHEN 'Kamar 2' THEN 2
+      WHEN 'Kamar 3' THEN 3 WHEN 'Kamar 4' THEN 4 ELSE 5 END,
+      lower(name) ASC, id ASC
+  `).all(...values);
+}
+
+export function getDog(id) {
+  return db.prepare(`SELECT ${DOG_COLUMNS} FROM dogs WHERE id = ?`).get(id);
+}
+
+export function getDogHistory(dogId) {
+  return db.prepare(`
+    SELECT id, dog_id, status, room, date, note, created_at
+    FROM dog_status_history WHERE dog_id = ? ORDER BY date DESC, id DESC
+  `).all(dogId);
+}
+
+export function createDog(data, changeNote = '') {
+  db.exec('BEGIN');
+  try {
+    const columns = DOG_EDITABLE;
+    const placeholders = columns.map(() => '?').join(', ');
+    const result = db.prepare(`
+      INSERT INTO dogs (${columns.join(', ')}) VALUES (${placeholders})
+    `).run(...columns.map(column => data[column]));
+    const id = Number(result.lastInsertRowid);
+    db.prepare(`
+      INSERT INTO dog_status_history (dog_id, status, room, date, note)
+      VALUES (?, ?, ?, ?, ?)
+    `).run(id, data.status, data.room, data.status_date, changeNote);
+    db.exec('COMMIT');
+    return getDog(id);
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+}
+
+export function updateDog(id, patch, changeNote = '') {
+  const current = getDog(id);
+  if (!current) return null;
+  const columns = DOG_EDITABLE.filter(column => column in patch);
+  const statusChanged = 'status' in patch && patch.status !== current.status;
+  const roomChanged = 'room' in patch && patch.room !== current.room;
+  const logChange = statusChanged || roomChanged;
+  const status = 'status' in patch ? patch.status : current.status;
+  const room = 'room' in patch ? patch.room : current.room;
+  const date = 'status_date' in patch && patch.status_date
+    ? patch.status_date
+    : db.prepare("SELECT date('now') AS today").get().today;
+  if (logChange && !('status_date' in patch)) {
+    patch = { ...patch, status_date: date };
+    columns.push('status_date');
+  }
+
+  db.exec('BEGIN');
+  try {
+    if (columns.length > 0) {
+      const assignments = columns.map(column => `${column} = ?`).join(', ');
+      db.prepare(`
+        UPDATE dogs SET ${assignments}, updated_at = datetime('now') WHERE id = ?
+      `).run(...columns.map(column => patch[column]), id);
+    }
+    if (logChange) {
+      db.prepare(`
+        INSERT INTO dog_status_history (dog_id, status, room, date, note)
+        VALUES (?, ?, ?, ?, ?)
+      `).run(id, status, room, date, changeNote);
+    }
+    db.exec('COMMIT');
+    return getDog(id);
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+}
+
+export function deleteDog(id) {
+  const existing = getDog(id);
+  if (!existing) return null;
+  db.prepare('DELETE FROM dogs WHERE id = ?').run(id);
   return existing;
 }

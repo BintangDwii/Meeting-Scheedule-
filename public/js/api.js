@@ -55,3 +55,16 @@ export const todosApi = {
   update: (id, patch) => request(`/todos/${id}`, { method: 'PUT', body: JSON.stringify(patch) }),
   remove: id => request(`/todos/${id}`, { method: 'DELETE' }),
 };
+
+export const dogsApi = {
+  meta: () => request('/dogs/meta'),
+  list: params => {
+    const query = new URLSearchParams(params).toString();
+    return request(`/dogs${query ? `?${query}` : ''}`);
+  },
+  get: id => request(`/dogs/${id}`),
+  history: id => request(`/dogs/${id}/history`),
+  create: data => request('/dogs', { method: 'POST', body: JSON.stringify(data) }),
+  update: (id, patch) => request(`/dogs/${id}`, { method: 'PUT', body: JSON.stringify(patch) }),
+  remove: id => request(`/dogs/${id}`, { method: 'DELETE' }),
+};

@@ -6,6 +6,7 @@ import { handleMeetingsApi } from './api.js';
 import { handleInventoryApi } from './inventory-api.js';
 import { handleActivitiesApi } from './activities-api.js';
 import { handleTodosApi } from './todos-api.js';
+import { handleDogsApi } from './dogs-api.js';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const publicDir = path.join(rootDir, 'public');
@@ -71,6 +72,10 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname.startsWith('/api/todos')) {
       await handleTodosApi(req, res, url);
+      return;
+    }
+    if (url.pathname.startsWith('/api/dogs')) {
+      await handleDogsApi(req, res, url);
       return;
     }
     if (url.pathname.startsWith('/api/')) {

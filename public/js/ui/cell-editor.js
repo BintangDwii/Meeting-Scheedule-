@@ -1,5 +1,5 @@
 const LABELS = {
-  agenda: 'Agenda Meeting', notes: 'Catatan',
+  name: 'Nama Doggy', agenda: 'Agenda Meeting', notes: 'Catatan',
   title: 'Kegiatan', description: 'Keterangan',
   todoTitle: 'Judul Todo', todoNotes: 'Catatan Todo',
 };

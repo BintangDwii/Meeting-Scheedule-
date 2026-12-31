@@ -1,6 +1,7 @@
 import { store } from '../store.js';
 import { inventoryStore } from '../inventory/store.js';
 import { activitiesStore } from '../activities/store.js';
+import { dogsStore } from '../dogs/store.js';
 import { dayName } from '../utils.js';
 import { showToast } from '../toast.js';
 import { buildOds, textCell, numberCell } from './ods.js';
@@ -173,5 +174,38 @@ export function exportActivitiesPdf(query = '', period = '') {
     tables: [{ title: period || 'Semua bulan', columns, rows: activityRows(query) }],
   });
   download(pdf, 'rangkuman-kegiatan.pdf');
+  showToast('File PDF berhasil diekspor');
+}
+
+const dogHeaders = ['No.', 'Nama Doggy', 'Kamar', 'Status', 'Tanggal Status', 'Catatan'];
+
+function dogRows(data = dogsStore.dogs) {
+  return data.map((dog, index) => [
+    String(index + 1).padStart(2, '0'), dog.name, dog.room, dog.status, dog.status_date, dog.notes,
+  ]);
+}
+
+export function exportDogsCsv(data = dogsStore.dogs) {
+  downloadCsv([dogHeaders, ...dogRows(data)], 'manajemen-doggy.csv');
+  showToast('File CSV berhasil diekspor');
+}
+
+export function exportDogsOds(data = dogsStore.dogs) {
+  const rows = [dogHeaders.map(textCell), ...dogRows(data).map(row => row.map(textCell))];
+  download(buildOds([{ name: 'Doggy', rows }]), 'manajemen-doggy.ods');
+  showToast('File ODS berhasil diekspor');
+}
+
+export function exportDogsPdf(data = dogsStore.dogs) {
+  const columns = [
+    { label: 'No.', width: 24 }, { label: 'Nama Doggy', width: 130 },
+    { label: 'Kamar', width: 80 }, { label: 'Status', width: 120 },
+    { label: 'Tanggal Status', width: 95 }, { label: 'Catatan', width: 340 },
+  ];
+  const pdf = buildPdf({
+    title: 'Manajemen Doggy Dewata Shelter',
+    tables: [{ title: 'Daftar Doggy', columns, rows: dogRows(data) }],
+  });
+  download(pdf, 'manajemen-doggy.pdf');
   showToast('File PDF berhasil diekspor');
 }

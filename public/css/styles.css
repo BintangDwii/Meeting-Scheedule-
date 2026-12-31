@@ -161,6 +161,13 @@ td .notes { min-width:160px; }
 .status-completed { color:var(--green); background:var(--green-bg); }
 .status-rescheduled { color:var(--violet); background:var(--violet-bg); }
 .status-cancelled { color:var(--red); background:var(--red-bg); }
+.dog-status-aktif { --dog-c:var(--green); --dog-bg:var(--green-bg); }
+.dog-status-masuk { --dog-c:var(--accent); --dog-bg:var(--accent-soft); }
+.dog-status-diadopsi { --dog-c:var(--violet); --dog-bg:var(--violet-bg); }
+.dog-status-mati { --dog-c:var(--red); --dog-bg:var(--red-bg); }
+.dog-status-pindah { --dog-c:var(--orange); --dog-bg:var(--orange-bg); }
+.dog-status-sakit { --dog-c:var(--yellow); --dog-bg:var(--yellow-bg); }
+.dog-status-keluar { --dog-c:var(--muted); --dog-bg:var(--hover); }
 .row-actions { display:flex; gap:5px; }
 .icon-btn { background:transparent; color:var(--muted); padding:7px; border-radius:7px; font-size:14px; }
 .icon-btn:hover { background:var(--red-bg); color:var(--red); }
@@ -392,6 +399,58 @@ td .notes { min-width:160px; }
 .day-todo-meta { margin-top:5px; color:var(--muted); font-size:11px; }
 .day-todo-done { display:inline-flex; align-items:center; gap:5px; margin-top:8px; color:var(--muted); font-size:11px; cursor:pointer; }
 .day-todo-done input { width:auto; }
+.dog-stats { grid-template-columns:repeat(6,minmax(0,1fr)); }
+.dog-room-chips { display:flex; flex-wrap:wrap; gap:9px; margin-bottom:15px; }
+.dog-room-chip {
+  display:inline-flex; align-items:center; gap:8px; padding:8px 12px;
+  background:var(--surface); border:1px solid var(--line); border-radius:10px;
+  color:var(--text); font-size:12px; box-shadow:var(--shadow);
+}
+.dog-room-chip:hover { border-color:var(--accent); }
+.dog-room-chip.active { background:var(--accent-soft); border-color:var(--accent); color:var(--accent); }
+.dog-room-chip b { font-size:14px; font-weight:750; }
+.dog-room-chip small { color:var(--muted); font-size:10px; }
+.dog-table { min-width:960px; }
+.dog-table .dog-name-trigger { font-weight:650; }
+.dog-table td .dog-room { min-width:105px; }
+.dog-table td .dog-status {
+  min-width:145px; color:var(--dog-c,var(--muted)); background:var(--dog-bg,var(--hover));
+  border-color:transparent; font-weight:700;
+}
+.dog-table td .dog-date { min-width:135px; }
+.dog-history-btn { padding:6px 10px; font-size:11px; white-space:nowrap; }
+.dog-history-backdrop { z-index:6; }
+.dog-history-modal {
+  width:min(620px,100%); max-height:min(88vh,820px); padding:0;
+  display:flex; flex-direction:column; overflow:hidden;
+}
+.dog-history-head {
+  display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+  padding:20px 22px 14px; border-bottom:1px solid var(--line);
+}
+.dog-history-head h2 { margin:0; font-size:18px; letter-spacing:-.4px; }
+.dog-history-head p { margin:4px 0 0; color:var(--muted); font-size:12px; }
+.dog-history-body { flex:1; overflow-y:auto; min-height:120px; padding:16px 22px; display:flex; flex-direction:column; gap:11px; }
+.dog-history-item { display:flex; gap:11px; align-items:flex-start; }
+.dog-history-dot {
+  width:10px; height:10px; border-radius:50%; background:var(--dog-c,var(--muted));
+  margin-top:5px; flex:none; box-shadow:0 0 0 3px var(--dog-bg,var(--hover));
+}
+.dog-history-content { flex:1; min-width:0; padding-bottom:10px; border-bottom:1px solid var(--line); }
+.dog-history-item:last-child .dog-history-content { border-bottom:0; padding-bottom:0; }
+.dog-history-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.dog-history-badge {
+  display:inline-block; padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700;
+  color:var(--dog-c,var(--muted)); background:var(--dog-bg,var(--hover));
+}
+.dog-history-date { color:var(--muted); font-size:11px; }
+.dog-history-meta { margin-top:5px; color:var(--muted); font-size:11px; }
+.dog-change-form { padding:15px 22px 20px; border-top:1px solid var(--line); background:var(--hover); }
+.dog-change-title { font-size:12px; font-weight:750; margin-bottom:11px; }
+
+@media(min-width:1100px) and (max-width:1400px) {
+  .dog-stats { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
 @media(prefers-reduced-motion:reduce) {
   .trend-bar { animation:none; }
   .trend-col, .trend-bar { transition:none; }
@@ -437,22 +496,25 @@ td .notes { min-width:160px; }
   .cal-event { font-size:9px; padding:2px 3px; }
   .day-sheet-backdrop { padding:0; align-items:flex-end; }
   .day-sheet { width:100%; max-height:88vh; border-radius:17px 17px 0 0; border-bottom:0; }
-  #tab-meetings table, #tab-activities table { min-width:0; }
-  #tab-meetings thead, #tab-activities thead { display:none; }
-  #tab-meetings tbody tr, #tab-activities tbody tr {
+  .dog-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #tab-meetings table, #tab-activities table, #tab-dogs table { min-width:0; }
+  #tab-meetings thead, #tab-activities thead, #tab-dogs thead { display:none; }
+  #tab-meetings tbody tr, #tab-activities tbody tr, #tab-dogs tbody tr {
     display:block; margin-bottom:10px; padding:8px 10px; background:var(--surface);
     border:1px solid var(--line); border-radius:12px;
   }
-  #tab-meetings td, #tab-activities td {
+  #tab-meetings td, #tab-activities td, #tab-dogs td {
     display:flex; align-items:center; justify-content:space-between; gap:10px;
     min-width:0; padding:6px 2px; border-bottom:0;
   }
-  #tab-meetings td::before, #tab-activities td::before {
+  #tab-meetings td::before, #tab-activities td::before, #tab-dogs td::before {
     content:attr(data-label); color:var(--muted); font-size:10px; font-weight:700; text-transform:uppercase; flex:none;
   }
-  #tab-meetings td input, #tab-meetings td select, #tab-activities td input { width:60%; min-width:0; }
-  #tab-meetings .cell-trigger, #tab-activities .cell-trigger { width:60%; text-align:right; }
-  #tab-meetings .row-actions, #tab-activities .row-actions { width:60%; justify-content:flex-end; }
+  #tab-meetings td input, #tab-meetings td select, #tab-activities td input, #tab-dogs td input, #tab-dogs td select { width:60%; min-width:0; }
+  #tab-meetings .cell-trigger, #tab-activities .cell-trigger, #tab-dogs .cell-trigger { width:60%; text-align:right; }
+  #tab-meetings .row-actions, #tab-activities .row-actions, #tab-dogs .row-actions { width:60%; justify-content:flex-end; }
+  #tab-dogs .dog-history-btn { width:60%; }
+  .dog-history-head, .dog-history-body, .dog-change-form { padding-left:14px; padding-right:14px; }
 }
 @media print {
   .sidebar, .sidebar-toggle, .sidebar-backdrop, .tools, .cal-nav, .cal-controls,

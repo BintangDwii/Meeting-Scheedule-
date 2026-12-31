@@ -14,9 +14,10 @@ import { exportMeetingsOds, exportMeetingsPdf } from './export/index.js';
 import { initTodos, setCalendarRefresh } from './todos/index.js';
 import { todosStore } from './todos/store.js';
 import { openTodoModal } from './todos/modal.js';
+import { initDogs } from './dogs/index.js';
 
 const $ = id => document.getElementById(id);
-const SEARCH_BY_TAB = { meetings: 'searchInput', archive: 'archiveSearch', todo: 'todoSearch', inventory: 'invSearch', activities: 'actSearch' };
+const SEARCH_BY_TAB = { meetings: 'searchInput', archive: 'archiveSearch', todo: 'todoSearch', inventory: 'invSearch', activities: 'actSearch', dogs: 'dogSearch' };
 let refreshCalendar = () => {};
 let activeTab = 'meetings';
 
@@ -275,6 +276,7 @@ async function bootstrap() {
 
   let inventoryReady = false;
   let activitiesReady = false;
+  let dogsReady = false;
   let calendarReady = false;
   initTabs(async name => {
     activeTab = name;
@@ -298,6 +300,9 @@ async function bootstrap() {
     }
     if (name === 'activities' && !activitiesReady) {
       activitiesReady = await initActivities();
+    }
+    if (name === 'dogs' && !dogsReady) {
+      dogsReady = await initDogs();
     }
   });
 

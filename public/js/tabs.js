@@ -1,4 +1,4 @@
-const TABS = ['meetings', 'archive', 'todo', 'calendar', 'inventory', 'activities'];
+const TABS = ['meetings', 'archive', 'todo', 'calendar', 'inventory', 'activities', 'dogs'];
 const STORAGE_KEY = 'my-workspace-tab';
 const SIDEBAR_STORAGE_KEY = 'my-workspace-sidebar';
 
